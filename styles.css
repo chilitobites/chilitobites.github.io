@@ -233,7 +233,7 @@ body.no-scroll { overflow: hidden; }
   display: grid; justify-items: center; text-align: center;
   color: var(--cream);
   text-shadow: 0 6px 0 rgba(43, 13, 9, .25);
-  pointer-events: none;
+  pointer-events: none; z-index: 2;
 }
 .hero-kicker {
   font-family: var(--brand); font-weight: 600; font-size: clamp(14px, 1.6vw, 22px);
@@ -243,16 +243,16 @@ body.no-scroll { overflow: hidden; }
   position: absolute; left: 50%; top: 70%;
   height: min(47svh, 92vw * 1.1); aspect-ratio: 579 / 900;
   translate: -50% -50%; rotate: -6deg;
-  z-index: 2;
+  z-index: 3;
 }
 .hero-bag img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 30px rgba(43,13,9,.45)); }
 .hero-bag-shadow {
   position: absolute; left: 10%; right: 10%; bottom: -6%; height: 8%;
   background: radial-gradient(closest-side, rgba(43,13,9,.45), transparent); border-radius: 50%; z-index: -1;
 }
-.hero .floaters { z-index: 3; }
+.hero .floaters { z-index: 4; }
 .hero .rib-wrap { z-index: 1; }
-.hero .rib-front { z-index: 4; }
+@media (orientation: portrait) { .hero .rib-front { z-index: 4; } }
 .hero-copy {
   position: absolute; z-index: 5; left: clamp(18px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
   max-width: 440px; display: grid; gap: 14px;
@@ -391,8 +391,8 @@ body.no-scroll { overflow: hidden; }
   translate: -50% -50%;
 }
 .slide-bag img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 28px rgba(0,0,0,.45)); transform: rotate(var(--rot, -5deg)); }
-.slide .rib-wrap { z-index: 1; }
-.slide .rib-front { z-index: 3; }
+.slide .rib-wrap { z-index: 0; }
+@media (orientation: portrait) { .slide .rib-front { z-index: 3; } }
 .slide .floaters { z-index: 4; }
 .slide-info {
   position: absolute; z-index: 5; left: clamp(18px, 4vw, 64px); bottom: clamp(26px, 7svh, 70px);
@@ -415,7 +415,7 @@ body.no-scroll { overflow: hidden; }
 .size {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   min-height: 50px; padding: 8px 10px 8px 16px; border-radius: 999px;
-  border: 2px solid currentColor; background: rgba(0,0,0,.12); color: var(--ink);
+  border: 2px solid currentColor; background: rgba(0,0,0,.12); background: color-mix(in srgb, #000 12%, var(--bg)); color: var(--ink);
   font-family: var(--brand); font-weight: 600; font-size: 15px; text-align: left;
   transition: background .2s, color .2s, transform .2s var(--ease);
 }

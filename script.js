@@ -383,12 +383,12 @@
   // f: tramo de la cinta que pasa POR DELANTE de la bolsa (de 0 a 1 a lo largo de la cinta)
   const RIB = {
     hero: {
-      l: { d: 'M-80 400C220 380 480 410 590 520C650 580 640 720 720 775C800 820 920 815 990 760C1080 700 1090 520 1000 460C920 410 760 430 680 420C600 410 580 330 660 310C820 270 1060 330 1240 310C1400 296 1520 350 1700 330', vb: [1600, 900], w: [36, 26, 7], f: [.22, .425] },
-      p: { d: 'M-40 560C60 560 120 680 190 700C250 716 350 720 410 690C470 660 480 470 420 400C370 350 260 350 220 340C160 330 150 260 210 250C300 230 420 280 480 250C540 225 590 200 660 180', vb: [600, 1000], w: [26, 18, 5], f: [.13, .355] }
+      l: { d: 'M-80 500C180 520 420 460 660 500C900 540 1120 590 1280 530C1405 482 1490 360 1390 340C1290 320 1210 410 1260 510C1310 610 1460 630 1580 580C1640 555 1680 540 1720 530', vb: [1600, 900], w: [33, 27, 7], f: [.745, .835] },
+      p: { d: 'M-40 560C60 560 120 680 190 700C250 716 350 720 410 690C470 660 480 470 420 400C370 350 260 350 220 340C160 330 150 260 210 250C300 230 420 280 480 250C540 225 590 200 660 180', vb: [600, 1000], w: [23, 18, 5], f: [.13, .355] }
     },
     slide: {
-      l: { d: 'M-80 440C220 430 460 520 650 670C790 730 920 720 1010 660C1110 590 1100 420 1000 360C900 300 720 330 640 320C560 310 540 230 620 210C760 175 1000 230 1200 220C1380 210 1500 150 1700 120', vb: [1600, 900], w: [40, 29, 8], f: [.215, .385] },
-      p: { d: 'M-40 520C60 520 120 600 200 610C260 620 340 625 400 600C470 570 480 400 420 330C370 280 260 300 220 290C160 280 150 210 210 200C300 180 400 230 470 210C530 195 580 160 660 140', vb: [600, 1000], w: [28, 20, 6], f: [.14, .34] }
+      l: { d: 'M-80 520C100 520 220 500 330 450C430 405 470 320 400 300C330 280 250 330 270 420C290 510 420 540 560 520C700 500 840 430 960 400C1080 370 1200 260 1360 230C1520 200 1620 190 1720 180', vb: [1600, 900], w: [36, 29, 8], f: [.33, .41] },
+      p: { d: 'M-40 520C60 520 120 600 200 610C260 620 340 625 400 600C470 570 480 400 420 330C370 280 260 300 220 290C160 280 150 210 210 200C300 180 400 230 470 210C530 195 580 160 660 140', vb: [600, 1000], w: [25, 20, 6], f: [.14, .34] }
     },
     final: {
       l: { d: 'M-80 90C220 10 420 250 650 210C820 180 880 60 1010 80C1140 100 1120 250 960 260C860 266 800 320 800 400', vb: [1600, 520], w: [40, 29, 8] },
@@ -412,10 +412,10 @@
     ['l', 'p'].forEach(k => {
       const o = R[k], sel = `.rib-${k} path`;
       const base = o.d.match(NUM).map(Number);
-      // Versión ondulada para que la cinta "respire"
-      const wave = base.map((v, i) => i < 2 || i >= base.length - 2 ? v : v + (i % 2 ? Math.sin(i * .9) * 16 : Math.cos(i * .7) * 10) * (o.vb[0] < 1000 ? .6 : 1));
+      // Ondulación suave: una misma ola recorre toda la cinta, así nunca se quiebra
+      const amp = o.vb[0] < 1000 ? 5 : 9, lambda = o.vb[0] < 1000 ? 380 : 820;
       orient[k] = {
-        tpl: o.d.split(NUM), base, wave,
+        tpl: o.d.split(NUM), base, amp, lambda,
         back: $$(sel, back), front: front ? $$(sel, front) : [], f: o.f
       };
     });
@@ -439,10 +439,14 @@
         }
       });
     };
-    const shape = t => {
+    const shape = time => {
       const O = orient[portraitMQ.matches ? 'p' : 'l'];
+      const w = Math.PI * 2 / O.lambda, ph = time * 1.1;
       let d = O.tpl[0];
-      for (let i = 0; i < O.base.length; i++) d += (O.base[i] + (O.wave[i] - O.base[i]) * t).toFixed(1) + O.tpl[i + 1];
+      for (let i = 0; i < O.base.length; i += 2) {
+        const x = O.base[i], y = O.base[i + 1] + Math.sin(x * w + ph) * O.amp;
+        d += x.toFixed(1) + O.tpl[i + 1] + y.toFixed(1) + O.tpl[i + 2];
+      }
       [...O.back, ...O.front].forEach(el => el.setAttribute('d', d));
     };
     render();
@@ -1135,7 +1139,7 @@
     gsap.ticker.add(time => {
       [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => {
         if (!rb || !rb.live) return;
-        rb.shape((Math.sin(time * .8 + rb.phase) + 1) / 2);
+        rb.shape(time + rb.phase);
       });
     });
 
