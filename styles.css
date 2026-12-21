@@ -255,7 +255,7 @@ body.no-scroll { overflow: hidden; }
 .hero .rib-front { z-index: 4; }
 .hero-copy {
   position: absolute; z-index: 5; left: clamp(18px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
-  max-width: 360px; display: grid; gap: 14px;
+  max-width: 440px; display: grid; gap: 14px;
 }
 .hero-tag { font-family: var(--brand); font-weight: 700; font-size: clamp(28px, 3vw, 40px); line-height: 1; }
 .hero-sub { font-size: 15px; opacity: .9; max-width: 34ch; }
