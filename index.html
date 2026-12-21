@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chilito Bites · Gomitas enchiladas en Pasto</title>
+<meta name="description" content="Gomitas enchiladas, ahogadas, empanizadas y ácidas, dulces mexicanos y fruta enchilada en Pasto, Nariño. Arma tu pedido y envíalo por WhatsApp.">
+<meta name="theme-color" content="#b5221b">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://chilitobites.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chilito Bites">
+<meta property="og:title" content="Chilito Bites · Las verdaderas gomitas enchiladas">
+<meta property="og:description" content="Gomitas enchiladas, dulces mexicanos y fruta enchilada en Pasto. Pide por WhatsApp.">
+<meta property="og:url" content="https://chilitobites.github.io/">
+<meta property="og:image" content="https://chilitobites.github.io/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/bolsa-gomitas.webp" as="image">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>
+  /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
+  document.documentElement.classList.add('js');
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+</script>
+</head>
+<body>
+
+<!-- Dibujos que se reutilizan en toda la página (gomitas, chiles, limones, hojas) -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
+
+<!-- Intro: aparece una vez por visita -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-in">
+    <img class="loader-logo" src="img/logo.webp" alt="">
+    <div class="loader-bar"><span></span></div>
+    <p class="loader-txt">Enchilando tus gomitas…</p>
+  </div>
+</div>
+
+<header class="nav" id="nav">
+  <a class="nav-logo" href="#inicio" aria-label="Chilito Bites, ir al inicio"><img src="img/logo.webp" alt="" width="333" height="256"></a>
+  <nav class="nav-links" aria-label="Secciones">
+    <a href="#asi">Así se hacen</a>
+    <a href="#gomitas">Gomitas</a>
+    <a href="#dulces">Dulces</a>
+    <a href="#combos">Combos</a>
+    <a href="#antojos">Fruta</a>
+    <a href="#paquete">Arma tu paquete</a>
+    <a href="#carta">Carta</a>
+  </nav>
+  <span class="nav-status" data-status hidden></span>
+  <button class="nav-cart" type="button" data-open-cart aria-label="Ver tu pedido">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="nav-cart-txt">Tu pedido</span>
+    <b data-cart-count>0</b>
+  </button>
+  <button class="nav-burger" type="button" aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir menú">
+    <span></span><span></span>
+  </button>
+</header>
+
+<div class="mmenu" id="menu-movil" hidden>
+  <nav aria-label="Secciones">
+    <a href="#asi"><i>01</i>Así se hacen</a>
+    <a href="#gomitas"><i>02</i>Gomitas</a>
+    <a href="#dulces"><i>03</i>Dulces mexicanos</a>
+    <a href="#combos"><i>04</i>Combos</a>
+    <a href="#antojos"><i>05</i>Fruta enchilada</a>
+    <a href="#paquete"><i>06</i>Arma tu paquete</a>
+    <a href="#carta"><i>07</i>Carta completa</a>
+  </nav>
+  <p class="mmenu-foot"><span data-status-text></span></p>
+</div>
+
+<main>
+
+  <!-- ============ PORTADA ============ -->
+  <section class="hero" id="inicio" aria-labelledby="hero-title">
+    <div class="pat" data-pattern="hero" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+
+    <h1 class="hero-title" id="hero-title">
+      <span class="hero-kicker">Las verdaderas</span>
+      <span class="giant fit" data-fit="0.9"><span class="chars">GOMITAS</span></span>
+      <span class="giant fit" data-fit="0.9"><span class="chars">ENCHILADAS</span></span>
+    </h1>
+
+    <div class="rib-wrap" data-ribbon="hero" aria-hidden="true"></div>
+
+    <div class="hero-bag">
+      <img src="img/bolsa-gomitas.webp" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900">
+      <span class="hero-bag-shadow" aria-hidden="true"></span>
+    </div>
+
+    <div class="floaters" data-floaters="hero" aria-hidden="true"></div>
+    <div class="rib-wrap rib-front" data-ribbon="hero" data-front aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <p class="kicker"><span></span>Hechas en Pasto, Nariño</p>
+      <p class="hero-tag">dulce. ácido. <br>picantico.</p>
+      <p class="hero-sub">Gomitas con chamoy y Tajín, dulces mexicanos y fruta enchilada. Arma tu pedido aquí y nos llega directo a WhatsApp.</p>
+      <div class="btns">
+        <a class="btn" href="#gomitas">Ver las gomitas</a>
+        <a class="btn ghost" data-wa href="https://api.whatsapp.com/send?phone=573216229216" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+      </div>
+    </div>
+
+    <div class="badge" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <defs><path id="badge-circle" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0"/></defs>
+        <circle cx="100" cy="100" r="96" class="badge-bg"/>
+        <text class="badge-txt"><textPath href="#badge-circle">CHILITO BITES ✦ PASTO ✦ NARIÑO ✦ PICA RICO ✦ </textPath></text>
+      </svg>
+      <svg class="badge-chili" viewBox="0 0 120 220"><use href="#chili"/></svg>
+    </div>
+
+    <div class="hero-foot">
+      <span class="status-pill" data-status hidden></span>
+      <span class="scroll-hint"><i></i>Scroll pa' enchilarte</span>
+    </div>
+  </section>
+
+  <!-- Cintas cruzadas -->
+  <div class="tapes" aria-hidden="true">
+    <div class="tape tape-a"><div class="tape-track" data-tape="1"></div></div>
+    <div class="tape tape-b"><div class="tape-track" data-tape="-1"></div></div>
+  </div>
+
+  <!-- ============ ASÍ SE HACEN (escena que avanza con el scroll) ============ -->
+  <section class="process" id="asi" aria-labelledby="asi-title">
+    <div class="process-pin">
+      <div class="process-copy">
+        <p class="kicker dark"><span></span>Así se enchilan</p>
+        <h2 class="process-title" id="asi-title">Scroll pa' <br>enchilarlas.</h2>
+        <ol class="steps" id="steps">
+          <li class="is-on"><b>01</b><div><h3>Escogemos las gomitas</h3><p>Suavecitas, de colores y de todos los sabores.</p></div></li>
+          <li><b>02</b><div><h3>Baño de chamoy</h3><p>Las dejamos jugosas, brillantes y con su punto ácido.</p></div></li>
+          <li><b>03</b><div><h3>Lluvia de Tajín</h3><p>Tajín y polvitos picantes, al gusto de cada sabor.</p></div></li>
+          <li><b>04</b><div><h3>Directo a tu bolsa</h3><p>Selladitas y listas pa' picar. Tú solo las pides.</p></div></li>
+        </ol>
+      </div>
+      <div class="process-stage">
+        <svg id="stage" viewBox="0 0 600 640" role="img" aria-label="Animación: las gomitas caen en un tazón, se bañan en chamoy, reciben Tajín y pasan a la bolsa Chilito Bites"></svg>
+        <div class="process-meter" aria-hidden="true"><span id="meter"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GOMITAS (vitrina de 4 sabores) ============ -->
+  <section class="show" id="gomitas" aria-label="Nuestras gomitas">
+    <div class="show-stage" id="show"></div>
+    <nav class="show-dots" id="show-dots" aria-label="Sabores de gomitas"></nav>
+  </section>
+
+  <!-- ============ DULCES MEXICANOS (desliza de lado) ============ -->
+  <section class="dulces" id="dulces" aria-labelledby="dulces-title">
+    <div class="drip-top" data-drip="#4d8a1c" aria-hidden="true"></div>
+    <div class="dulces-pin">
+      <div class="papel" aria-hidden="true"></div>
+      <p class="dulces-bg" aria-hidden="true"><span>DULCES MEXICANOS</span> <span>DULCES MEXICANOS</span></p>
+      <div class="dulces-head">
+        <p class="kicker"><span></span>Directo de México</p>
+        <h2 id="dulces-title">Dulces <br>mexicanos</h2>
+        <p class="dulces-note">Desliza y agrega los que quieras a tu pedido.</p>
+      </div>
+      <div class="dulces-track" id="dulces-track"></div>
+    </div>
+  </section>
+
+  <!-- ============ COMBOS ============ -->
+  <section class="combos" id="combos" aria-labelledby="combos-title">
+    <div class="drip-top" data-drip="#d6246e" aria-hidden="true"></div>
+    <div class="combos-head">
+      <p class="kicker"><span></span>Pa' compartir (o no)</p>
+      <h2 id="combos-title">Combos</h2>
+    </div>
+    <div class="combos-list" id="combos-list"></div>
+  </section>
+
+  <!-- ============ FRUTA ENCHILADA ============ -->
+  <section class="antojos" id="antojos" aria-labelledby="antojos-title">
+    <div class="drip-top" data-drip="#2b0d09" aria-hidden="true"></div>
+    <div class="antojos-giant" aria-hidden="true"><span class="fit" data-fit="0.94">FRUTA ENCHILADA</span></div>
+    <div class="antojos-grid">
+      <div class="antojos-visual">
+        <div class="fruit-ring" aria-hidden="true"></div>
+        <img class="fruit-img" id="fruit-img" src="img/fruta-enchilada.webp" alt="Vaso de fruta enchilada con chamoy y Tajín" width="816" height="900">
+        <div class="floaters" data-floaters="fruta" aria-hidden="true"></div>
+      </div>
+      <div class="builder" id="builder">
+        <p class="kicker dark"><span></span>Antojos</p>
+        <h2 id="antojos-title">Arma tu vaso</h2>
+        <div class="seg" role="tablist" aria-label="Tipo de fruta">
+          <button role="tab" type="button" data-tipo="enchilada" aria-selected="true">Fruta enchilada</button>
+          <button role="tab" type="button" data-tipo="personalizable" aria-selected="false">Personalizable</button>
+        </div>
+        <p class="builder-desc" id="b-desc"></p>
+        <fieldset class="field">
+          <legend>1. Escoge la fruta</legend>
+          <div class="chips" id="b-fruta"></div>
+        </fieldset>
+        <fieldset class="field">
+          <legend>2. Tamaño</legend>
+          <div class="chips" id="b-size"></div>
+        </fieldset>
+        <fieldset class="field" id="b-tops-wrap" hidden>
+          <legend>3. Acompañamientos <small>(los que quieras)</small></legend>
+          <div class="chips" id="b-tops"></div>
+        </fieldset>
+        <div class="builder-foot">
+          <p class="builder-total"><small>Total</small><b id="b-total">$0</b></p>
+          <button class="btn" type="button" id="b-add">Agregar al pedido</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ARMA TU PAQUETE ============ -->
+  <section class="paquete" id="paquete" aria-labelledby="paquete-title">
+    <div class="drip-top" data-drip="#f6a21a" aria-hidden="true"></div>
+    <div class="pat" data-pattern="paquete" aria-hidden="true"></div>
+    <div class="paquete-head">
+      <p class="kicker"><span></span>Tú escoges</p>
+      <h2 id="paquete-title">Arma tu <br>paquete</h2>
+      <p>Toca las gomitas que quieres en tu paquete. El precio depende de lo que elijas, así que te lo confirmamos por WhatsApp.</p>
+    </div>
+    <div class="bags" id="bags"></div>
+    <div class="pouch" id="pouch">
+      <div class="pouch-info">
+        <p class="pouch-count"><b id="pouch-n">0</b> <span id="pouch-word">gomitas elegidas</span></p>
+        <p class="pouch-list" id="pouch-list">Toca una bolsa para empezar.</p>
+      </div>
+      <button class="btn" type="button" id="pouch-add" disabled>Agregar paquete al pedido</button>
+    </div>
+
+    <div class="adds">
+      <h3>Adiciones <small>pa' tus gomitas y frutas</small></h3>
+      <div class="adds-grid" id="adds"></div>
+    </div>
+  </section>
+
+  <!-- ============ CARTA COMPLETA ============ -->
+  <section class="carta" id="carta" aria-labelledby="carta-title">
+    <div class="drip-top" data-drip="#1d4f9e" aria-hidden="true"></div>
+    <div class="carta-head">
+      <p class="kicker dark"><span></span>Menú 2027</p>
+      <h2 id="carta-title">La carta completa</h2>
+      <div class="chips" id="carta-chips" role="group" aria-label="Filtrar por categoría"></div>
+    </div>
+    <div class="carta-list" id="carta-list"></div>
+  </section>
+
+  <!-- ============ CIERRE ============ -->
+  <section class="final" id="pedir" aria-labelledby="final-title">
+    <div class="drip-top" data-drip="#fff7ea" aria-hidden="true"></div>
+    <div class="rib-wrap" data-ribbon="final" aria-hidden="true"></div>
+    <div class="floaters" data-floaters="final" aria-hidden="true"></div>
+    <div class="final-in" data-fit-box>
+      <p class="kicker"><span></span>Recién enchiladas</p>
+      <h2 class="final-title" id="final-title"><span class="giant fit" data-fit="0.8"><span class="chars">¿LISTO PA'</span></span><span class="giant fit" data-fit="0.8"><span class="chars">PICAR?</span></span></h2>
+      <div class="btns center">
+        <button class="btn gold" type="button" data-open-cart>Ver mi pedido</button>
+        <a class="btn ghost" data-wa href="https://api.whatsapp.com/send?phone=573216229216" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+      </div>
+    </div>
+    <div class="info">
+      <div class="info-card">
+        <h3>Horario</h3>
+        <p class="status-line" data-status-text></p>
+        <dl class="hours">
+          <div><dt>Lunes a viernes</dt><dd>2:00 p. m. a 7:00 p. m.</dd></div>
+          <div><dt>Sábado y domingo</dt><dd>11:00 a. m. a 7:00 p. m.</dd></div>
+        </dl>
+      </div>
+      <div class="info-card">
+        <h3>Contacto</h3>
+        <p>WhatsApp: <a data-wa href="https://api.whatsapp.com/send?phone=573216229216" target="_blank" rel="noopener noreferrer"><b>321 622 9216</b></a></p>
+        <p>Instagram: <a href="https://www.instagram.com/chilito_bites/" target="_blank" rel="noopener noreferrer"><b>@chilito_bites</b></a></p>
+        <p class="muted">Pasto, Nariño</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <img src="img/logo.webp" alt="Chilito Bites" width="333" height="256">
+  <p>Pasto, Nariño · Precios del menú 2027</p>
+  <p class="muted">Pica rico, pide fácil.</p>
+</footer>
+
+<!-- Botón flotante del pedido -->
+<button class="fab" type="button" data-open-cart aria-label="Ver tu pedido">
+  <span class="fab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><b data-cart-count>0</b></span>
+  <span class="fab-txt"><small>Tu pedido</small><span data-cart-total>$0</span></span>
+</button>
+
+<!-- Pedido (carrito) -->
+<div class="cart-veil" id="cart-veil" hidden></div>
+<aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+  <div class="cart-head">
+    <h2 id="cart-title">Tu pedido</h2>
+    <button class="x" type="button" id="cart-close" aria-label="Cerrar">×</button>
+  </div>
+  <div class="cart-body">
+    <ul class="cart-list" id="cart-list"></ul>
+    <div class="cart-empty" id="cart-empty">
+      <svg viewBox="0 0 120 220" aria-hidden="true"><use href="#chili"/></svg>
+      <p>Tu pedido está vacío.<br>Agrega gomitas, dulces o fruta.</p>
+    </div>
+    <label class="cart-note">Nota para tu pedido <small>(opcional)</small>
+      <textarea id="cart-note" rows="2" placeholder="Ej.: tu nombre, barrio o a qué hora lo quieres"></textarea>
+    </label>
+  </div>
+  <div class="cart-foot">
+    <p class="cart-total"><span>Total</span><b id="cart-total">$0</b></p>
+    <p class="cart-hint" id="cart-hint" hidden>Algunos productos tienen precio por confirmar.</p>
+    <a class="btn wa" id="cart-send" href="https://api.whatsapp.com/send?phone=573216229216" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>
+      Enviar pedido por WhatsApp
+    </a>
+    <button class="linkish" type="button" id="cart-clear">Vaciar pedido</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p class="noscript">Para ver el menú activa JavaScript, o escríbenos por WhatsApp al <a href="https://api.whatsapp.com/send?phone=573216229216">321 622 9216</a>.</p></noscript>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="script.js?v=1"></script>
+</body>
+</html>

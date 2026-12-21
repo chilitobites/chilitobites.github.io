@@ -1,0 +1,1273 @@
+/* CHILITO BITES: menú, pedido por WhatsApp y movimiento de la página */
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     CONFIGURACIÓN · Para cambiar precios, productos u horario, edita aquí.
+     Precios en pesos colombianos. Un precio en 0 significa "por confirmar".
+     ===================================================================== */
+  const WHATSAPP = '573216229216';
+
+  // Horario en hora de Colombia. 0 = domingo, 1 = lunes … 6 = sábado. [abre, cierra] en horas (formato 24 h).
+  const HORARIO = { 0: [11, 19], 1: [14, 19], 2: [14, 19], 3: [14, 19], 4: [14, 19], 5: [14, 19], 6: [11, 19] };
+
+  // Gomitas de la vitrina. picante y acido van de 1 a 5 (las bolitas de cada sabor).
+  const GOMITAS = [
+    {
+      n: 'Gomitas enchiladas', word: 'ENCHILADAS', key: 'enchiladas',
+      tag: 'dulce. ácido.<br>picantico.',
+      d: 'Con un toque ligero de chamoy y Tajín: dulce, ácido y picantico en equilibrio.',
+      picante: 2, acido: 2,
+      o: [['Pequeñas', '100 g', 8000], ['Medianas', '200 g', 16000], ['Grandes', '400 g', 32000]],
+      t: { bg: '#c8321c', ink: '#fff1d6', p1: '#b3281a', p2: '#d84628', p3: '#e5642f', rib: '#fff1d6', ribO: '#4a0f09' }
+    },
+    {
+      n: 'Gomitas ahogadas', word: 'AHOGADAS', key: 'ahogadas',
+      tag: 'jugosas. bañadas.<br>intensas.',
+      d: 'Con abundante chamoy y un toque de Tajín. Textura jugosa y sabor más concentrado.',
+      picante: 3, acido: 3,
+      o: [['Pequeñas', '100 g', 8500], ['Medianas', '200 g', 16500], ['Grandes', '400 g', 32500]],
+      t: { bg: '#6e1420', ink: '#ffe6cc', p1: '#5e0f1b', p2: '#82192a', p3: '#992334', rib: '#ffb547', ribO: '#2b0408' }
+    },
+    {
+      n: 'Gomitas empanizadas', word: 'EMPANIZADAS', key: 'empanizadas',
+      tag: 'más polvito.<br>más picante.',
+      d: 'Con un toque de chamoy, cubiertas de polvos picantes, tamarindo y Tajín. El sabor más picante.',
+      picante: 5, acido: 3,
+      o: [['Pequeñas', '100 g', 9500], ['Medianas', '200 g', 18500], ['Grandes', '400 g', 36500]],
+      t: { bg: '#8a3f12', ink: '#fff1d6', p1: '#78350f', p2: '#9b4c1b', p3: '#b46227', rib: '#f6b72e', ribO: '#3a1206' }
+    },
+    {
+      n: 'Gomitas ácidas', word: 'ÁCIDAS', key: 'acidas',
+      tag: 'ácidas. cítricas.<br>eléctricas.',
+      d: 'Con abundante superhiperácido, limón, sal y pimienta. Jugosas, intensamente ácidas y cítricas.',
+      picante: 1, acido: 5,
+      o: [['Pequeñas', '100 g', 8500], ['Medianas', '200 g', 16500], ['Grandes', '400 g', 32500]],
+      t: { bg: '#4d8a1c', ink: '#f8ffe2', p1: '#427a15', p2: '#5a9a22', p3: '#70b02b', rib: '#fff36b', ribO: '#1f3b08' }
+    }
+  ];
+
+  // Dulces mexicanos. img: foto del producto. dib: dibujo cuando no hay foto. c: color de fondo de la tarjeta.
+  const DULCES = [
+    { n: 'Pulparindo', p: 3000, img: 'pulparindo', c: '#ffcf3f', wide: true },
+    { n: 'Lucas panzón', p: 6000, img: 'lucas', c: '#ffd84d' },
+    { n: 'Takis', p: 4500, img: 'takis', c: '#ffcf3f' },
+    { n: 'Lucas muecas', p: 6000, dib: 'dulce', a: '#e8332a', b: '#ffd23f', c: '#7ad3f7' },
+    { n: 'Paleta sandía', p: 1500, dib: 'paleta', a: '#ff4f6d', b: '#3fa34d', c: '#ffe08a' },
+    { n: 'Paleta mango', p: 1500, dib: 'paleta', a: '#ffb020', b: '#e8332a', c: '#9be3c4' },
+    { n: 'Paleta elote', p: 1500, dib: 'paleta', a: '#ffe14d', b: '#e8332a', c: '#f9a8c8' },
+    { n: 'Paleta Miguelito', p: 2500, dib: 'paleta', a: '#e8332a', b: '#8f1812', c: '#ffd23f' },
+    { n: 'Bombónbum Tajín', p: 2000, dib: 'bombon', a: '#e8332a', b: '#3fa34d', c: '#ffe08a' },
+    { n: 'Flechazo', p: 2500, dib: 'bombon', a: '#ff4f9a', b: '#fff1d6', c: '#9be3c4' },
+    { n: 'Gomas mango', p: 4500, dib: 'oso', a: '#ffb020', b: '#e8332a', c: '#f9a8c8' }
+  ];
+
+  const COMBOS = [
+    { n: 'Triple antojo', p: 23000, it: ['1 gomita enchilada de 100 g', '1 gomita ahogada de 100 g', '1 gomita empanizada de 100 g'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
+    { n: 'Doble antojo', p: 31000, it: ['1 gomita ahogada de 200 g', '1 gomita empanizada de 200 g'], cc: '#f6b72e', ct: '#2b0d09', vis: 'doble' },
+    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#d6246e', ct: '#fff1d6', vis: 'mexicano' },
+    { n: 'Antojito explosión', p: 14000, it: ['1 gomita enchilada de 100 g', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#5b2a86', ct: '#fff1d6', vis: 'explosion' }
+  ];
+
+  const FRUTA = {
+    enchilada: {
+      n: 'Fruta enchilada', img: 'img/fruta-enchilada.webp',
+      d: 'Trocitos de fruta cubiertos con chamoy artesanal, Tajín, limón y polvos picantes.',
+      o: [['Pequeño', '100 g', 7000], ['Mediano', '200 g', 12000]]
+    },
+    personalizable: {
+      n: 'Fruta personalizable', img: 'img/fruta-personalizable.webp',
+      d: 'Arma tu combinación: escoge la fruta y los acompañamientos que más te gusten.',
+      o: [['Pequeño', '100 g', 6000], ['Mediano', '200 g', 10000]],
+      tops: ['Lechera', 'Limón', 'Pimienta', 'Azúcar', 'Tajín', 'Sal']
+    }
+  };
+  // Frutas y lo que suman al precio
+  const FRUTAS = [['Mango', 0], ['Piña', 0], ['Fresa', 0], ['Uva', 2000]];
+
+  // Gomitas para armar tu paquete (precio por confirmar)
+  const PAQUETE = [
+    { n: 'Nanos', s: 'Trululu con Nanos', img: 'nanos' },
+    { n: 'Tortugas', s: 'Trolli Ninja', img: 'tortugas' },
+    { n: 'Aros', s: 'Trululu aros', img: 'aros' },
+    { n: 'Tiburones', s: 'Trolli tiburones', img: 'tiburones' },
+    { n: 'Gusanos Grissly', s: 'Gusanos ácidos', img: 'grissly' },
+    { n: 'Gusanos Trululu', s: 'Gusanos ácidos', img: 'gusanos-trululu' },
+    { n: 'Banderas', s: 'Fini cintas', img: 'banderas' }
+  ];
+
+  const ADICIONES = [
+    { n: 'Chamoy', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#7a1420', ico: 'botella', a: '#7a1420' },
+    { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#e9f2d8', img: 'tajin' },
+    { n: 'Tamarindo', o: [['40 g', 4000], ['80 g', 8000], ['120 g', 12000]], c: '#8a4a1c', ico: 'tamarindo' },
+    { n: 'Salsa ácida', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#e6c229', ico: 'botella', a: '#3fa34d' }
+  ];
+  /* ===================================================================== */
+
+  const doc = document.documentElement;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+  const fmt = p => money.format(p).replace(/\s/g, '');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const waLink = txt => `https://api.whatsapp.com/send?phone=${WHATSAPP}${txt ? '&text=' + encodeURIComponent(txt) : ''}`;
+  const isMobile = () => window.innerWidth < 900;
+
+  const hasGsap = !!(window.gsap && window.ScrollTrigger);
+  if (!hasGsap) doc.classList.remove('motion');
+  const motion = doc.classList.contains('motion');
+  if (hasGsap) {
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+  }
+
+  // Números al azar pero siempre iguales (para que los dibujos no cambien en cada visita)
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------------------------------------------------------------------
+     DIBUJOS (gomitas, chiles, limones, hojas, paletas)
+     --------------------------------------------------------------------- */
+  function specks(pts, r, color, n, rand, jitter) {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pts(rand);
+      const rr = r[0] + rand() * (r[1] - r[0]);
+      s += `<circle cx="${(x + (rand() - .5) * jitter).toFixed(1)}" cy="${(y + (rand() - .5) * jitter).toFixed(1)}" r="${rr.toFixed(1)}" fill="${color}"/>`;
+    }
+    return s;
+  }
+  function sugar(pts, n, rand, jitter) {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const [x, y] = pts(rand);
+      const w = 2 + rand() * 2.4;
+      s += `<rect x="${(x + (rand() - .5) * jitter).toFixed(1)}" y="${(y + (rand() - .5) * jitter).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" rx=".6" transform="rotate(${(rand() * 90).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" fill="#fff" fill-opacity=".9"/>`;
+    }
+    return s;
+  }
+  const bez = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [
+      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+    ];
+  };
+  const wormPt = r => {
+    const t = r();
+    return t < .5 ? bez([18, 58], [45, 18], [78, 18], [102, 46], t * 2) : bez([102, 46], [126, 74], [158, 78], [182, 34], (t - .5) * 2);
+  };
+  const ringPt = r => { const a = r() * Math.PI * 2, d = 22 + r() * 18; return [50 + Math.cos(a) * d, 50 + Math.sin(a) * d]; };
+  const bearPt = r => {
+    const pick = r();
+    if (pick < .3) { const a = r() * 6.28, d = r() * 19; return [50 + Math.cos(a) * d, 34 + Math.sin(a) * d]; }
+    const a = r() * 6.28, d = Math.sqrt(r()); return [50 + Math.cos(a) * 24 * d, 78 + Math.sin(a) * 28 * d];
+  };
+  const candyPt = r => [24 + r() * 52, 16 + r() * 88];
+  const ballPt = r => { const a = r() * 6.28, d = Math.sqrt(r()) * 36; return [50 + Math.cos(a) * d, 52 + Math.sin(a) * d]; };
+
+  function buildDefs() {
+    const r = rng(7);
+    const SP = '#a3170c';
+    const coat = (pts, jitter, nSp) => `
+      <g style="opacity:var(--chamoy,0)">${''}</g>
+      <g style="opacity:var(--speck,0)">${specks(pts, [1.2, 2.6], SP, nSp, r, jitter)}${specks(pts, [.8, 1.8], '#d9481f', Math.round(nSp * .6), r, jitter)}</g>
+      <g style="opacity:var(--sugar,0)">${sugar(pts, Math.round(nSp * .7), r, jitter)}</g>`;
+
+    const worm = 'M18 58 C45 18 78 18 102 46 S158 78 182 34';
+    const wormHi = 'M18 51 C45 11 78 11 102 39 S158 71 182 27';
+    const defs = `
+    <symbol id="chili" viewBox="0 0 120 220">
+      <path d="M62 40C86 42 96 66 92 100C88 140 70 182 40 212C34 218 26 213 30 205C46 170 44 130 40 100C36 66 40 40 62 40Z" fill="#d3261b"/>
+      <path d="M62 40C86 42 96 66 92 100C88 140 70 182 40 212C60 176 72 140 74 100C76 70 72 50 62 40Z" fill="#9e150e" opacity=".55"/>
+      <path d="M52 64C46 82 46 106 50 132" stroke="#ff9a7a" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/>
+      <path d="M38 46C46 30 78 30 88 46C80 42 72 49 64 42C56 49 47 42 38 46Z" fill="#3f8a2e"/>
+      <path d="M63 38C62 24 66 13 79 7" stroke="#3f8a2e" stroke-width="7" stroke-linecap="round" fill="none"/>
+    </symbol>
+
+    <symbol id="g-worm" viewBox="0 0 200 90">
+      <path d="${worm}" fill="none" style="stroke:var(--a,#ff3d5a)" stroke-width="27" stroke-linecap="round"/>
+      <path d="${wormHi}" fill="none" style="stroke:var(--b,#ffd23f)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M30 42C48 22 70 21 88 34" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+      <path d="${worm}" fill="none" style="opacity:var(--chamoy,0)" stroke="#6a0d14" stroke-opacity=".62" stroke-width="27" stroke-linecap="round"/>
+      <g style="opacity:var(--chamoy,0)"><path d="M60 40c-2 8-1 14 2 16" stroke="#ffb0a0" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M148 64c1 6 0 11-3 14" stroke="#6a0d14" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+      ${coat(wormPt, 16, 46)}
+    </symbol>
+
+    <symbol id="g-ring" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="31" fill="none" style="stroke:var(--a,#ff7a2e)" stroke-width="25"/>
+      <circle cx="50" cy="50" r="23" fill="none" style="stroke:var(--b,#ffe066)" stroke-width="10"/>
+      <path d="M26 36A28 28 0 0 1 48 21" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="31" fill="none" style="opacity:var(--chamoy,0)" stroke="#6a0d14" stroke-opacity=".6" stroke-width="25"/>
+      ${coat(ringPt, 4, 34)}
+    </symbol>
+
+    <symbol id="g-bear" viewBox="0 0 100 120">
+      <g style="fill:var(--a,#3fbf5a)">
+        <circle cx="31" cy="16" r="9"/><circle cx="69" cy="16" r="9"/><circle cx="50" cy="33" r="22"/>
+        <ellipse cx="50" cy="78" rx="26" ry="30"/><ellipse cx="25" cy="66" rx="9" ry="13" transform="rotate(25 25 66)"/>
+        <ellipse cx="75" cy="66" rx="9" ry="13" transform="rotate(-25 75 66)"/><ellipse cx="33" cy="106" rx="12" ry="11"/><ellipse cx="67" cy="106" rx="12" ry="11"/>
+      </g>
+      <ellipse cx="50" cy="80" rx="15" ry="18" style="fill:var(--b,#bff06a)" opacity=".55"/>
+      <ellipse cx="40" cy="25" rx="7" ry="4" fill="#fff" opacity=".5" transform="rotate(-25 40 25)"/>
+      <ellipse cx="38" cy="66" rx="5" ry="9" fill="#fff" opacity=".35"/>
+      <g style="opacity:var(--chamoy,0)" fill="#6a0d14" fill-opacity=".58">
+        <circle cx="31" cy="16" r="9"/><circle cx="69" cy="16" r="9"/><circle cx="50" cy="33" r="22"/><ellipse cx="50" cy="78" rx="26" ry="30"/>
+        <ellipse cx="25" cy="66" rx="9" ry="13" transform="rotate(25 25 66)"/><ellipse cx="75" cy="66" rx="9" ry="13" transform="rotate(-25 75 66)"/>
+        <ellipse cx="33" cy="106" rx="12" ry="11"/><ellipse cx="67" cy="106" rx="12" ry="11"/>
+      </g>
+      ${coat(bearPt, 3, 36)}
+    </symbol>
+
+    <symbol id="lime" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="#3d8a26"/><circle cx="50" cy="50" r="43" fill="#eaf7b8"/><circle cx="50" cy="50" r="39" fill="#a6d43f"/>
+      <g stroke="#eaf7b8" stroke-width="3.2" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="50" y1="50" x2="${(50 + Math.cos(a * Math.PI / 180) * 38).toFixed(1)}" y2="${(50 + Math.sin(a * Math.PI / 180) * 38).toFixed(1)}"/>`).join('')}</g>
+      <circle cx="50" cy="50" r="5" fill="#eaf7b8"/>
+      <path d="M22 34A33 33 0 0 1 40 18" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="mango" viewBox="0 0 60 60">
+      <rect x="6" y="6" width="48" height="48" rx="12" fill="#ffb020"/>
+      <rect x="6" y="6" width="48" height="48" rx="12" fill="#e8332a" opacity=".25"/>
+      <path d="M16 16h18" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+      ${specks(() => [12 + r() * 36, 12 + r() * 36], [1, 2.2], '#a3160f', 18, r, 0)}
+    </symbol>
+
+    <symbol id="drop" viewBox="0 0 60 80">
+      <path d="M30 2C30 2 6 36 6 52a24 24 0 0 0 48 0C54 36 30 2 30 2Z" fill="#7a1420"/>
+      <path d="M30 2C30 2 46 30 52 44C50 66 34 76 22 74C40 64 44 44 30 2Z" fill="#4f0a12" opacity=".5"/>
+      <ellipse cx="20" cy="50" rx="5" ry="10" fill="#ffb0a0" opacity=".55"/>
+    </symbol>
+
+    <symbol id="spark" viewBox="0 0 40 40"><path d="M20 0C22 13 27 18 40 20C27 22 22 27 20 40C18 27 13 22 0 20C13 18 18 13 20 0Z" fill="currentColor"/></symbol>
+    <symbol id="bolt" viewBox="0 0 40 70"><path d="M24 0L4 40h14l-6 30L36 26H21L28 0Z" fill="#fff36b" stroke="#1f3b08" stroke-width="3" stroke-linejoin="round"/></symbol>
+
+    <symbol id="paleta" viewBox="0 0 100 170">
+      <rect x="45" y="96" width="10" height="70" rx="4" fill="#f3e2bd"/>
+      <rect x="16" y="8" width="68" height="104" rx="32" style="fill:var(--a,#ff4f6d)"/>
+      <path d="M16 84v-4h68v4a32 32 0 0 1-32 28h-4A32 32 0 0 1 16 84Z" style="fill:var(--b,#3fa34d)" opacity=".9"/>
+      <rect x="16" y="8" width="68" height="104" rx="32" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
+      <path d="M30 24C26 36 26 56 28 70" stroke="#fff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" fill="none"/>
+      ${specks(candyPt, [1.2, 2.6], '#8f1812', 40, r, 0)}
+    </symbol>
+
+    <symbol id="bombon" viewBox="0 0 100 170">
+      <rect x="45" y="80" width="10" height="86" rx="4" fill="#f3e2bd"/>
+      <circle cx="50" cy="52" r="42" style="fill:var(--a,#e8332a)"/>
+      <path d="M50 52m-30 0a30 30 0 0 1 30-30a22 22 0 0 1 22 22a15 15 0 0 1-15 15a9 9 0 0 1-9-9" fill="none" style="stroke:var(--b,#3fa34d)" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="34" cy="32" rx="9" ry="6" fill="#fff" opacity=".5" transform="rotate(-30 34 32)"/>
+      ${specks(ballPt, [1.2, 2.4], '#8f1812', 30, r, 0)}
+    </symbol>
+
+    <symbol id="dulce" viewBox="0 0 100 170">
+      <path d="M8 60l18 16-18 16zM92 60L74 76l18 16z" style="fill:var(--b,#ffd23f)"/>
+      <rect x="22" y="52" width="56" height="48" rx="22" style="fill:var(--a,#e8332a)"/>
+      <path d="M34 62c6-4 16-4 22 0" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M38 84q12 8 24 0" stroke="#5a0d09" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="40" cy="74" r="3.5" fill="#5a0d09"/><circle cx="60" cy="74" r="3.5" fill="#5a0d09"/>
+    </symbol>
+
+    <symbol id="oso" viewBox="0 0 100 170"><use href="#g-bear" x="5" y="20" width="90" height="130" style="--sugar:1"/></symbol>
+
+    <symbol id="botella" viewBox="0 0 60 100">
+      <path d="M24 2h12l2 14H22z" style="fill:var(--a,#7a1420)" opacity=".85"/>
+      <rect x="18" y="14" width="24" height="12" rx="3" fill="#fff1d6"/>
+      <rect x="10" y="24" width="40" height="72" rx="12" style="fill:var(--a,#7a1420)"/>
+      <rect x="14" y="44" width="32" height="30" rx="6" fill="#fff1d6"/>
+      <path d="M18 34v50" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="tamarindo" viewBox="0 0 100 60">
+      <path d="M8 34C8 18 22 16 30 24C36 12 50 12 56 24C62 12 78 12 82 26C92 26 96 40 86 46C70 58 22 56 10 46C8 42 8 38 8 34Z" fill="#c98a4a"/>
+      <path d="M14 40C30 50 70 50 86 42" stroke="#7a4a20" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+      <path d="M86 30c6-6 8-12 6-18" stroke="#6b3a12" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="p-leaf" viewBox="0 0 100 240">
+      <path d="M50 0C94 62 98 162 50 240C2 162 6 62 50 0Z" fill="currentColor"/>
+      <path d="M50 22V226" stroke="rgba(0,0,0,.16)" stroke-width="3"/>
+      <path d="M50 70L28 52M50 70l22-18M50 110L24 90M50 110l26-20M50 150L26 132M50 150l24-18M50 188l-18-14M50 188l18-14" stroke="rgba(0,0,0,.12)" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="p-chili" viewBox="0 0 120 220">
+      <path d="M62 40C86 42 96 66 92 100C88 140 70 182 40 212C34 218 26 213 30 205C46 170 44 130 40 100C36 66 40 40 62 40Z" fill="currentColor"/>
+      <path d="M38 46C46 30 78 30 88 46C80 42 72 49 64 42C56 49 47 42 38 46ZM63 38C62 24 66 13 79 7" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="M52 64C46 82 46 106 50 132" stroke="rgba(255,255,255,.14)" stroke-width="6" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="p-lime" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="currentColor"/><circle cx="50" cy="50" r="40" fill="rgba(255,255,255,.1)"/>
+      <g stroke="rgba(0,0,0,.14)" stroke-width="3">${[0, 45, 90, 135].map(a => `<line x1="${(50 + Math.cos(a * Math.PI / 180) * 40).toFixed(1)}" y1="${(50 + Math.sin(a * Math.PI / 180) * 40).toFixed(1)}" x2="${(50 - Math.cos(a * Math.PI / 180) * 40).toFixed(1)}" y2="${(50 - Math.sin(a * Math.PI / 180) * 40).toFixed(1)}"/>`).join('')}</g>
+    </symbol>
+    <symbol id="p-burst" viewBox="0 0 100 100"><path d="M50 0l9 30 31-12-19 27 29 13-32 6 8 32-26-20-26 20 8-32-32-6 29-13L9 18l31 12Z" fill="currentColor"/></symbol>
+    `;
+    $('#defs').innerHTML = defs;
+  }
+
+  /* Fondos ilustrados (hojas, chiles, limones) */
+  function makePattern(el, seed) {
+    const r = rng(seed);
+    const W = 1600, H = 1000;
+    const shapes = [['p-leaf', 100, 240, 5], ['p-chili', 120, 220, 3], ['p-lime', 100, 100, 2], ['p-burst', 100, 100, 1]];
+    const bag = [];
+    shapes.forEach(s => { for (let i = 0; i < s[3]; i++) bag.push(s); });
+    const layer = (cols, rows, scaleMin, scaleMax, colors) => {
+      let g = '';
+      const cw = W / cols, ch = H / rows;
+      for (let y = -1; y <= rows; y++) {
+        for (let x = -1; x <= cols; x++) {
+          const s = bag[Math.floor(r() * bag.length)];
+          const sc = scaleMin + r() * (scaleMax - scaleMin);
+          const w = s[1] * sc, h = s[2] * sc;
+          const cx = (x + .5 + (r() - .5) * .9) * cw, cy = (y + .5 + (r() - .5) * .9) * ch;
+          const rot = Math.round(r() * 360);
+          const col = colors[Math.floor(r() * colors.length)];
+          g += `<use href="#${s[0]}" x="${(-w / 2).toFixed(0)}" y="${(-h / 2).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" transform="translate(${cx.toFixed(0)} ${cy.toFixed(0)}) rotate(${rot})" style="color:${col}"/>`;
+        }
+      }
+      return g;
+    };
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+      <g class="pat-a">${layer(7, 4, 1.1, 1.9, ['var(--p1)', 'var(--p2)'])}</g>
+      <g class="pat-b">${layer(6, 3, .7, 1.2, ['var(--p2)', 'var(--p3)'])}</g>
+    </svg>`;
+  }
+
+  /* Gomitas flotantes */
+  const SYM = { worm: ['g-worm', 200, 90], ring: ['g-ring', 100, 100], bear: ['g-bear', 100, 120], lime: ['lime', 100, 100], chili: ['chili', 120, 220], drop: ['drop', 60, 80], spark: ['spark', 40, 40], bolt: ['bolt', 40, 70], mango: ['mango', 60, 60] };
+  const GUM = [['#ff3d5a', '#ffd23f'], ['#ff7a2e', '#ffe066'], ['#3fbf5a', '#c6f36b'], ['#ffb020', '#ff3d5a'], ['#e8332a', '#3fbf5a'], ['#9b5de5', '#ffd23f'], ['#00b4d8', '#ff4f9a']];
+  const PRESETS = {
+    hero: { coat: { '--speck': .55 }, items: [['worm', 12, 30, 15, -20, 1.2], ['ring', 22, 62, 8, 10, .8], ['bear', 76, 58, 7, 18, 1.1], ['worm', 70, 24, 13, 30, .7], ['chili', 87, 34, 5, 35, .9], ['lime', 8, 50, 8, 0, .6], ['ring', 84, 78, 9, -10, 1.3], ['bear', 30, 82, 6, -25, 1], ['worm', 56, 86, 12, 8, 1.4], ['chili', 36, 22, 4, -30, .5]] },
+    enchiladas: { coat: { '--speck': 1 }, items: [['worm', 26, 58, 13, -25, 1.2], ['ring', 72, 72, 9, 0, 1], ['bear', 66, 40, 7, 20, .8], ['chili', 33, 78, 5, -20, 1.1], ['worm', 70, 88, 11, 14, 1.4], ['ring', 30, 36, 6, 0, .6], ['chili', 76, 54, 4, 40, .7]] },
+    ahogadas: { coat: { '--chamoy': 1 }, items: [['worm', 28, 62, 13, 20, 1.2], ['bear', 70, 64, 8, -15, 1], ['ring', 66, 36, 7, 0, .7], ['drop', 33, 40, 4, 0, .6], ['drop', 74, 84, 5, 0, 1.3], ['worm', 30, 86, 11, -10, 1.4], ['drop', 62, 22, 3, 0, .5]] },
+    empanizadas: { coat: { '--speck': 1, '--sugar': .0 }, items: [['ring', 28, 60, 9, 0, 1.2], ['worm', 70, 68, 13, -20, 1], ['bear', 32, 34, 6, 12, .7], ['bear', 74, 40, 7, -14, .8], ['spark', 25, 82, 3, 0, 1.3], ['worm', 64, 88, 10, 16, 1.4], ['spark', 76, 26, 2.4, 0, .5]] },
+    acidas: { coat: { '--sugar': 1 }, palette: [['#3fbf5a', '#fff36b'], ['#c6f36b', '#3fbf5a'], ['#ffe066', '#3fbf5a'], ['#00b4d8', '#c6f36b']], items: [['worm', 28, 60, 13, -18, 1.2], ['lime', 72, 70, 8, 0, 1], ['bolt', 32, 34, 3.4, -12, .7], ['ring', 70, 38, 7, 0, .8], ['bolt', 76, 86, 3, 14, 1.3], ['lime', 26, 86, 6, 0, 1.4], ['bear', 64, 22, 5, 10, .5]] },
+    fruta: { coat: {}, items: [['lime', 8, 18, 12, 0, 1.2], ['chili', 84, 12, 6, 30, .9], ['mango', 86, 74, 9, 18, 1.3], ['mango', 12, 78, 7, -12, 1], ['drop', 78, 40, 5, 0, .7], ['lime', 90, 96, 8, 0, 1.4]] },
+    final: { coat: { '--speck': .5 }, items: [['worm', 10, 70, 13, -20, 1.2], ['ring', 88, 64, 9, 0, 1.1], ['bear', 16, 30, 6, 18, .7], ['chili', 84, 24, 5, 30, .8], ['lime', 6, 46, 6, 0, .6], ['worm', 78, 86, 11, 12, 1.4], ['ring', 26, 90, 6, 0, 1.3]] }
+  };
+  function makeFloaters(el, key) {
+    const p = PRESETS[key]; if (!p) return;
+    const r = rng(key.length * 97 + 13);
+    const pal = p.palette || GUM;
+    const small = isMobile();
+    el.innerHTML = p.items.filter((_, i) => !small || i < 6).map((it, i) => {
+      const [k, x, y, s, rot, depth] = it;
+      const sym = SYM[k];
+      const c = pal[Math.floor(r() * pal.length)];
+      const vars = Object.entries(p.coat).map(([a, b]) => `${a}:${b}`).join(';');
+      const size = small ? s * 1.25 : s;
+      return `<span class="fl" data-depth="${depth}" style="left:${x}%;top:${y}%;width:${size}vmin;aspect-ratio:${sym[1]}/${sym[2]};margin:-${(size * sym[2] / sym[1] / 2).toFixed(2)}vmin 0 0 -${(size / 2).toFixed(2)}vmin;rotate:${rot}deg;--a:${c[0]};--b:${c[1]};${vars};--dur:${(4 + r() * 4).toFixed(1)}s;--del:-${(r() * 4).toFixed(1)}s"><svg viewBox="0 0 ${sym[1]} ${sym[2]}"><use href="#${sym[0]}" style="color:${k === 'spark' ? '#ffd9a0' : 'inherit'}"/></svg></span>`;
+    }).join('');
+  }
+
+  /* Cintas que se dibujan (paisaje y retrato) */
+  const RIB = {
+    hero: {
+      l: 'M-80 400C160 360 320 250 560 300C760 342 1040 320 1110 440C1180 560 1000 720 800 710C600 700 520 580 640 490C760 400 1060 430 1240 340C1400 260 1500 170 1700 150',
+      lf: [540, 590, 620, 260],
+      p: 'M-40 640C80 560 40 400 200 370C360 340 560 420 520 560C480 700 260 720 180 640C100 560 260 470 400 500C540 530 600 300 660 200',
+      pf: [90, 590, 440, 220],
+      w: [36, 26, 7], pw: [26, 18, 5]
+    },
+    slide: {
+      l: 'M-80 290C200 250 360 520 600 560C760 586 700 770 860 750C1040 726 1090 560 980 470C880 390 760 470 820 560C900 680 1200 640 1340 520C1460 420 1520 330 1700 300',
+      lf: [600, 600, 560, 260],
+      p: 'M-40 300C120 280 100 520 220 560C330 596 260 760 380 740C500 720 540 560 440 520C360 488 300 560 340 620C390 700 560 660 660 560',
+      pf: [150, 560, 420, 260],
+      w: [40, 29, 8], pw: [28, 20, 6]
+    },
+    final: {
+      l: 'M-80 90C220 10 420 250 650 210C820 180 880 60 1010 80C1140 100 1120 250 960 260C860 266 800 320 800 400',
+      p: 'M-40 80C120 0 240 200 380 160C500 126 560 240 460 300C380 348 300 380 300 470',
+      lvb: [1600, 520], pvb: [600, 640],
+      w: [40, 29, 8], pw: [28, 20, 6]
+    }
+  };
+  function makeRibbon(el, key, flip, front, uid) {
+    const R = RIB[key];
+    const one = (d, vb, w, rect, cls) => {
+      const clipId = `rc-${uid}-${cls}`;
+      const clip = front && rect ? `<clipPath id="${clipId}"><rect x="${rect[0]}" y="${rect[1]}" width="${rect[2]}" height="${rect[3]}"/></clipPath>` : '';
+      const tr = flip ? `transform="translate(${vb[0]} 0) scale(-1 1)"` : '';
+      return `<svg class="${cls}" viewBox="0 0 ${vb[0]} ${vb[1]}" preserveAspectRatio="xMidYMid slice">${clip}
+        <g ${front && rect ? `clip-path="url(#${clipId})"` : ''}><g ${tr}>
+          <path class="rib-o" d="${d}" stroke-width="${w[0]}" pathLength="1"/>
+          <path class="rib-c" d="${d}" stroke-width="${w[1]}" pathLength="1"/>
+          <path class="rib-h" d="${d}" stroke-width="${w[2]}" pathLength="1"/>
+        </g></g></svg>`;
+    };
+    if (front && !R.lf) { el.remove(); return; }
+    el.innerHTML = one(R.l, R.lvb || [1600, 900], R.w, R.lf, 'rib-l') + one(R.p, R.pvb || [600, 1000], R.pw, R.pf, 'rib-p');
+  }
+
+  /* Gotas de chamoy entre secciones */
+  function makeDrip(el, seed) {
+    const r = rng(seed), W = 1440, base = 26;
+    let d = `M0 0H${W}V${base}`;
+    let x = W;
+    while (x > 0) {
+      const gap = 30 + r() * 90; const w = 22 + r() * 34; const depth = r() < .35 ? 40 + r() * 46 : 8 + r() * 16;
+      const xr = Math.max(x - gap, 0), xm = xr - w / 2, xl = xm - w / 2;
+      if (xl <= 0) break;
+      d += `L${xr.toFixed(0)} ${base}C${(xr - w * .05).toFixed(0)} ${(base + depth * .5).toFixed(0)} ${(xm + w * .5).toFixed(0)} ${(base + depth).toFixed(0)} ${xm.toFixed(0)} ${(base + depth).toFixed(0)}C${(xm - w * .5).toFixed(0)} ${(base + depth).toFixed(0)} ${(xl + w * .05).toFixed(0)} ${(base + depth * .5).toFixed(0)} ${xl.toFixed(0)} ${base}`;
+      x = xl;
+    }
+    d += `L0 ${base}Z`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} 90" preserveAspectRatio="none"><path d="${d}" fill="${el.dataset.drip}"/></svg>`;
+  }
+
+  /* Papel picado */
+  function makePapel(el) {
+    const cols = ['#ffd23f', '#3fbf5a', '#00b4d8', '#ff7a2e', '#9b5de5', '#fff1d6'];
+    const W = 1600, n = 18, fw = W / n;
+    let s = `<svg viewBox="0 0 ${W} 130" preserveAspectRatio="xMidYMin slice"><path d="M0 14Q${W / 2} 44 ${W} 14" stroke="#2b0d09" stroke-width="3" fill="none" opacity=".5"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = i * fw + 6, t = (i + .5) / n, y = 14 + 4 * 30 * t * (1 - t) * 1;
+      const w = fw - 12, h = 92;
+      let holes = '';
+      for (let k = 0; k < 3; k++) holes += `<path d="M${(x + w * (.25 + k * .25)).toFixed(0)} ${(y + 30).toFixed(0)}l7 9-7 9-7-9z" fill="#d6246e"/>`;
+      holes += `<circle cx="${(x + w / 2).toFixed(0)}" cy="${(y + 58).toFixed(0)}" r="8" fill="#d6246e"/><path d="M${(x + w * .2).toFixed(0)} ${(y + 60).toFixed(0)}h6M${(x + w * .8 - 6).toFixed(0)} ${(y + 60).toFixed(0)}h6" stroke="#d6246e" stroke-width="5" stroke-linecap="round"/>`;
+      let zig = '';
+      const teeth = 6;
+      for (let k = 0; k <= teeth; k++) zig += `L${(x + w - (w / teeth) * k).toFixed(0)} ${(y + h - (k % 2 ? 10 : 0)).toFixed(0)}`;
+      s += `<g class="flag" style="transform-origin:${(x + w / 2).toFixed(0)}px ${y.toFixed(0)}px;--d:${(i % 5) * -.6}s"><path d="M${x.toFixed(0)} ${y.toFixed(0)}H${(x + w).toFixed(0)}V${(y + h).toFixed(0)}${zig}L${x.toFixed(0)} ${(y + h).toFixed(0)}Z" fill="${cols[i % cols.length]}"/>${holes}</g>`;
+    }
+    el.innerHTML = s + '</svg>';
+  }
+
+  /* Divide palabras en letras para animarlas */
+  function splitChars(root = document) {
+    $$('.chars', root).forEach(el => {
+      if (el.dataset.split) return;
+      const txt = el.textContent;
+      el.dataset.split = '1';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `<span class="clip">${[...txt].map(c => `<span class="ch">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</span>`;
+      if (!el.parentElement.querySelector('.sr')) el.insertAdjacentHTML('afterend', `<span class="sr">${esc(txt)}</span>`);
+    });
+  }
+
+  /* Ajusta las palabras gigantes al ancho de la pantalla */
+  function fitAll() {
+    const groups = {};
+    $$('.fit').forEach(el => {
+      const box = el.closest('[data-fit-box]') || el.parentElement;
+      const avail = (box.clientWidth || window.innerWidth) * parseFloat(el.dataset.fit || .9);
+      el.style.setProperty('--fs', '100px');
+      const m = el.querySelector('.chars') || el;
+      const w = m.offsetWidth || 1;
+      let fs = 100 * avail / w;
+      const maxh = parseFloat(el.dataset.maxh || 0);
+      if (maxh) fs = Math.min(fs, window.innerHeight * maxh);
+      const g = el.dataset.group;
+      if (g) { groups[g] = groups[g] || []; groups[g].push([el, fs]); }
+      else el.style.setProperty('--fs', fs.toFixed(1) + 'px');
+    });
+    Object.values(groups).forEach(list => {
+      const m = Math.min(...list.map(x => x[1]));
+      list.forEach(([el]) => el.style.setProperty('--fs', m.toFixed(1) + 'px'));
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     CONTENIDO
+     --------------------------------------------------------------------- */
+  const meter = (label, n) => `<div class="meter"><span>${label}</span><i role="img" aria-label="${n} de 5">${[1, 2, 3, 4, 5].map(k => `<span class="${k > n ? 'off' : ''}"></span>`).join('')}</i></div>`;
+
+  function renderShow() {
+    const stage = $('#show');
+    stage.innerHTML = GOMITAS.map((g, i) => {
+      const t = g.t;
+      const sizes = g.o.map((o, k) => `<button type="button" class="size" role="radio" aria-checked="${k === 1}" data-k="${k}"><span><span class="sz-n">${esc(o[0])}</span><span class="sz-w">${esc(o[1])}</span></span><b>${fmt(o[2])}</b></button>`).join('');
+      return `<article class="slide${i === 0 ? ' is-active' : ''}" data-i="${i}" style="--bg:${t.bg};--ink:${t.ink};--p1:${t.p1};--p2:${t.p2};--p3:${t.p3};--rib:${t.rib};--rib-o:${t.ribO}">
+        <div class="pat" data-pattern="${21 + i * 11}"></div>
+        <div class="slide-shade"></div>
+        <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
+        <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".3"><span class="chars">${esc(g.word)}</span></span></h2>
+        <div class="rib-wrap" data-ribbon="slide" data-flip="${i % 2}"></div>
+        <div class="slide-bag"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div>
+        <div class="rib-wrap rib-front" data-ribbon="slide" data-flip="${i % 2}" data-front></div>
+        <div class="floaters" data-floaters="${g.key}"></div>
+        <div class="slide-info">
+          <p class="kicker"><span></span>${esc(g.n)}</p>
+          <p class="slide-tag">${g.tag.replace('<br>', ' <br>')}</p>
+          <p class="slide-desc">${esc(g.d)}</p>
+          <div class="meters">${meter('Picante', g.picante)}${meter('Ácido', g.acido)}</div>
+        </div>
+        <div class="slide-buy" style="--n:${g.o.length}">
+          <div class="sizes" role="radiogroup" aria-label="Tamaño de ${esc(g.n)}">${sizes}</div>
+          <button class="btn" type="button" data-add-gomita="${i}">Agregar al pedido</button>
+          <a class="quick" data-quick="${i}" href="#" target="_blank" rel="noopener noreferrer">Pedir ya</a>
+        </div>
+      </article>`;
+    }).join('');
+
+    $('#show-dots').innerHTML = GOMITAS.map((g, i) => `<button type="button" data-dot="${i}" aria-current="${i === 0}">${esc(g.word.charAt(0) + g.word.slice(1).toLowerCase())}</button>`).join('');
+
+    const sel = GOMITAS.map(() => 1);
+    const quick = i => {
+      const g = GOMITAS[i], o = g.o[sel[i]];
+      $(`[data-quick="${i}"]`).href = waLink(`¡Hola, Chilito Bites! 🌶️ Quiero ${g.n} (${o[0]} · ${o[1]}) — ${fmt(o[2])}`);
+    };
+    GOMITAS.forEach((_, i) => quick(i));
+    stage.addEventListener('click', e => {
+      const sz = e.target.closest('.size');
+      if (sz) {
+        const slide = sz.closest('.slide'), i = +slide.dataset.i;
+        sel[i] = +sz.dataset.k;
+        $$('.size', slide).forEach(b => b.setAttribute('aria-checked', b === sz));
+        quick(i);
+        return;
+      }
+      const add = e.target.closest('[data-add-gomita]');
+      if (add) {
+        const i = +add.dataset.addGomita, g = GOMITAS[i], o = g.o[sel[i]];
+        addToCart(g.n, `${o[0]} · ${o[1]}`, o[2], add);
+      }
+    });
+  }
+
+  function candyArt(d) {
+    if (d.img) return `<img src="img/${d.img}.webp" alt="${esc(d.n)}" loading="lazy"${d.wide ? ' class="wide"' : ''}>`;
+    return `<svg viewBox="0 0 100 170" role="img" aria-label="${esc(d.n)}" style="--a:${d.a};--b:${d.b}"><use href="#${d.dib}"/></svg>`;
+  }
+  function renderDulces() {
+    const r = rng(5);
+    $('#dulces-track').innerHTML = DULCES.map((d, i) => `
+      <article class="candy" style="--r:${((r() - .5) * 7).toFixed(1)}deg">
+        <div class="candy-art" style="--c:${d.c}">${candyArt(d)}</div>
+        <h3>${esc(d.n)}</h3>
+        <div class="candy-row"><span class="price">${fmt(d.p)}</span><button type="button" class="add" data-dulce="${i}">Agregar</button></div>
+      </article>`).join('') + `<div class="candy-end"><span>¿Ya escogiste?</span><button type="button" class="btn gold" data-open-cart>Ver mi pedido</button></div>`;
+    $('#dulces-track').addEventListener('click', e => {
+      const b = e.target.closest('[data-dulce]');
+      if (!b) return;
+      const d = DULCES[+b.dataset.dulce];
+      addToCart(d.n, 'Unidad', d.p, b);
+    });
+  }
+
+  function comboVisual(v) {
+    const bag = (l, t, h, rot, z = 1) => `<img class="it" src="img/bolsa-gomitas.webp" alt="" loading="lazy" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}">`;
+    const img = (n, l, t, h, rot, z = 2) => `<img class="it" src="img/${n}.webp" alt="" loading="lazy" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}">`;
+    const svg = (sym, a, b, l, t, h, rot, z = 3) => `<svg class="it" viewBox="0 0 100 170" style="left:${l}%;top:${t}%;height:${h}%;aspect-ratio:100/170;translate:-50% -50%;rotate:${rot}deg;z-index:${z};--a:${a};--b:${b}"><use href="#${sym}"/></svg>`;
+    if (v === 'triple') return bag(30, 54, 62, -14) + bag(70, 54, 62, 14) + bag(50, 50, 74, 0, 2);
+    if (v === 'doble') return bag(38, 52, 72, -10) + bag(62, 50, 72, 10, 2);
+    if (v === 'mexicano') return bag(36, 50, 70, -8) + img('pulparindo', 56, 70, 26, -16, 3) + svg('paleta', '#ff4f6d', '#3fa34d', 72, 42, 56, 16);
+    return bag(30, 52, 66, -10) + img('takis', 64, 60, 50, 8, 2) + svg('bombon', '#e8332a', '#3fa34d', 76, 30, 40, 22) + svg('paleta', '#e8332a', '#8f1812', 50, 24, 40, -24, 1);
+  }
+  function renderCombos() {
+    $('#combos-list').innerHTML = COMBOS.map((c, i) => `
+      <article class="combo" style="--i:${i};--cc:${c.cc};--ct:${c.ct}">
+        <div class="combo-visual" aria-hidden="true">${comboVisual(c.vis)}</div>
+        <div class="combo-body">
+          <p class="combo-num">Combo 0${i + 1}</p>
+          <h3>${esc(c.n)}</h3>
+          <ul>${c.it.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          <div class="combo-foot"><span class="combo-price">${fmt(c.p)}</span><button class="btn" type="button" data-combo="${i}">Agregar al pedido</button></div>
+        </div>
+      </article>`).join('');
+    $('#combos-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-combo]');
+      if (!b) return;
+      const c = COMBOS[+b.dataset.combo];
+      addToCart(c.n, 'Combo', c.p, b);
+    });
+  }
+
+  function renderBuilder() {
+    const st = { tipo: 'enchilada', fruta: 0, size: 1, tops: new Set() };
+    const draw = () => {
+      const F = FRUTA[st.tipo];
+      $('#b-desc').textContent = F.d;
+      $('#b-fruta').innerHTML = FRUTAS.map((f, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === st.fruta}" data-f="${i}">${esc(f[0])}${f[1] ? `<small>+${fmt(f[1])}</small>` : ''}</button>`).join('');
+      $('#b-size').innerHTML = F.o.map((o, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === st.size}" data-s="${i}">${esc(o[0])} · ${esc(o[1])}<small>${fmt(o[2])}</small></button>`).join('');
+      $('#b-tops-wrap').hidden = !F.tops;
+      if (F.tops) $('#b-tops').innerHTML = F.tops.map(t => `<button type="button" class="chip" aria-pressed="${st.tops.has(t)}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      $('#b-total').textContent = fmt(F.o[st.size][2] + FRUTAS[st.fruta][1]);
+      $$('#builder [data-tipo]').forEach(b => b.setAttribute('aria-selected', b.dataset.tipo === st.tipo));
+    };
+    $('#builder').addEventListener('click', e => {
+      const t = e.target.closest('[data-tipo]'), f = e.target.closest('[data-f]'), s = e.target.closest('[data-s]'), tp = e.target.closest('[data-t]');
+      if (t && t.dataset.tipo !== st.tipo) {
+        st.tipo = t.dataset.tipo; st.tops.clear();
+        const img = $('#fruit-img');
+        const swap = () => { img.src = FRUTA[st.tipo].img; img.alt = FRUTA[st.tipo].n; };
+        if (motion) gsap.timeline().to(img, { scale: .6, rotation: -14, opacity: 0, duration: .25, ease: 'power2.in', onComplete: swap }).to(img, { scale: 1, rotation: 0, opacity: 1, duration: .6, ease: 'back.out(2)' });
+        else swap();
+      }
+      if (f) st.fruta = +f.dataset.f;
+      if (s) st.size = +s.dataset.s;
+      if (tp) { const v = tp.dataset.t; st.tops.has(v) ? st.tops.delete(v) : st.tops.add(v); }
+      if (t || f || s || tp) draw();
+    });
+    $('#b-add').addEventListener('click', e => {
+      const F = FRUTA[st.tipo], o = F.o[st.size], fr = FRUTAS[st.fruta];
+      let label = `${o[0]} · ${o[1]} · ${fr[0]}`;
+      if (st.tops.size) label += ` · con ${[...st.tops].map(t => t === 'Tajín' ? t : t.toLowerCase()).join(', ')}`;
+      addToCart(F.n, label, o[2] + fr[1], e.currentTarget);
+    });
+    draw();
+  }
+
+  function renderPaquete() {
+    const chosen = new Set();
+    $('#bags').innerHTML = PAQUETE.map((b, i) => `
+      <button type="button" class="bag" aria-pressed="false" data-bag="${i}">
+        <img src="img/${b.img}.webp" alt="" loading="lazy">
+        <span>${esc(b.n)}<small>${esc(b.s)}</small></span>
+      </button>`).join('');
+    const draw = () => {
+      const names = PAQUETE.filter((_, i) => chosen.has(i)).map(b => b.n);
+      $('#pouch-n').textContent = names.length;
+      $('#pouch-word').textContent = names.length === 1 ? 'gomita elegida' : 'gomitas elegidas';
+      $('#pouch-list').textContent = names.length ? names.join(', ') : 'Toca una bolsa para empezar.';
+      $('#pouch-add').disabled = !names.length;
+    };
+    $('#bags').addEventListener('click', e => {
+      const b = e.target.closest('[data-bag]');
+      if (!b) return;
+      const i = +b.dataset.bag;
+      chosen.has(i) ? chosen.delete(i) : chosen.add(i);
+      b.setAttribute('aria-pressed', chosen.has(i));
+      if (chosen.has(i)) fly($('img', b), $('#pouch'), `<img src="img/${PAQUETE[i].img}.webp" alt="" style="width:100%;height:100%;object-fit:contain">`);
+      draw();
+    });
+    $('#pouch-add').addEventListener('click', e => {
+      const names = PAQUETE.filter((_, i) => chosen.has(i)).map(b => b.n);
+      if (!names.length) return;
+      addToCart('Paquete armado', names.join(', '), 0, e.currentTarget);
+      chosen.clear();
+      $$('#bags .bag').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      draw();
+    });
+
+    $('#adds').innerHTML = ADICIONES.map((a, i) => `
+      <article class="addon" data-addon="${i}">
+        <div class="addon-top">
+          <span class="addon-ico" style="--c:${a.c}">${a.img ? `<img src="img/${a.img}.webp" alt="" loading="lazy">` : `<svg viewBox="${a.ico === 'tamarindo' ? '0 0 100 60' : '0 0 60 100'}" style="--a:${a.a || '#7a1420'}"><use href="#${a.ico}"/></svg>`}</span>
+          <h4>${esc(a.n)}</h4>
+        </div>
+        <div class="chips" role="radiogroup" aria-label="Tamaño de ${esc(a.n)}">${a.o.map((o, k) => `<button type="button" class="chip" role="radio" aria-checked="${k === 0}" data-k="${k}">${esc(o[0])}</button>`).join('')}</div>
+        <div class="addon-foot"><span class="price" data-price>${fmt(a.o[0][1])}</span><button type="button" class="add" data-add-addon>Agregar</button></div>
+      </article>`).join('');
+    $('#adds').addEventListener('click', e => {
+      const card = e.target.closest('[data-addon]');
+      if (!card) return;
+      const a = ADICIONES[+card.dataset.addon];
+      const chip = e.target.closest('[data-k]');
+      if (chip) {
+        $$('[data-k]', card).forEach(c => c.setAttribute('aria-checked', c === chip));
+        $('[data-price]', card).textContent = fmt(a.o[+chip.dataset.k][1]);
+      }
+      const add = e.target.closest('[data-add-addon]');
+      if (add) {
+        const k = +($('[aria-checked="true"]', card)?.dataset.k || 0);
+        addToCart(a.n, a.o[k][0], a.o[k][1], add);
+      }
+    });
+    draw();
+  }
+
+  function renderCarta() {
+    const cats = [
+      { c: 'Gomitas picantes', items: GOMITAS.map(g => ({ n: g.n, d: g.d, o: g.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]) })) },
+      { c: 'Combos', items: COMBOS.map(c => ({ n: c.n, d: c.it.join(', ') + '.', o: [['Combo', c.p]] })) },
+      { c: 'Dulces mexicanos', items: DULCES.map(d => ({ n: d.n, o: [['Unidad', d.p]] })) },
+      { c: 'Antojos', link: '#antojos', items: Object.values(FRUTA).map(f => ({ n: f.n, d: f.d + ' Fruta: mango, piña, fresa o uva (+' + fmt(2000) + ').', o: f.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]), link: '#antojos' })) },
+      { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: PAQUETE.map(p => p.n).join(', ') + '.', o: [['Precio por confirmar', 0]], link: '#paquete' }] },
+      { c: 'Adiciones', items: ADICIONES.map(a => ({ n: a.n, d: 'Para tus gomitas y frutas.', o: a.o })) }
+    ];
+    let cat = 'Todas';
+    const draw = () => {
+      $('#carta-chips').innerHTML = ['Todas', ...cats.map(c => c.c)].map(c => `<button type="button" class="chip" aria-pressed="${c === cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+      $('#carta-list').innerHTML = cats.filter(c => cat === 'Todas' || c.c === cat).map(c => `
+        <div class="cat-block"><h3>${esc(c.c)}</h3>
+          ${c.items.map(it => `<div class="item">
+            <p class="item-name">${esc(it.n)}</p>${it.d ? `<p class="item-desc">${esc(it.d)}</p>` : ''}
+            <div class="item-opts">${it.o.map(o => `<div class="opt"><span class="opt-label">${esc(o[0])}</span><span class="opt-dots"></span>${o[1] ? `<span class="opt-price">${fmt(o[1])}</span>` : ''}${it.link ? `<a class="mini" href="${it.link}" aria-label="Armar ${esc(it.n)}">→</a>` : `<button type="button" class="mini" aria-label="Agregar ${esc(it.n)} ${esc(o[0])}" data-cn="${esc(it.n)}" data-co="${esc(o[0])}" data-cp="${o[1]}">+</button>`}</div>`).join('')}</div>
+          </div>`).join('')}
+        </div>`).join('');
+    };
+    $('#carta').addEventListener('click', e => {
+      const c = e.target.closest('[data-cat]');
+      if (c) { cat = c.dataset.cat; draw(); if (hasGsap) ScrollTrigger.refresh(); return; }
+      const b = e.target.closest('[data-cn]');
+      if (b) addToCart(b.dataset.cn, b.dataset.co, +b.dataset.cp, b);
+    });
+    draw();
+  }
+
+  /* ---------------------------------------------------------------------
+     PEDIDO (carrito) → WhatsApp
+     --------------------------------------------------------------------- */
+  const KEY = 'chilito-pedido-v1';
+  let cart = [];
+  try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => x && x.n && x.q > 0); } catch (e) { cart = []; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) { /* sin almacenamiento */ } };
+
+  function addToCart(n, o, p, srcEl) {
+    const k = `${n}|${o}`;
+    const it = cart.find(x => x.k === k);
+    if (it) it.q += 1; else cart.push({ k, n, o, p, q: 1 });
+    save(); drawCart();
+    toast(`Agregado: ${n}`);
+    if (srcEl) {
+      srcEl.classList.add('is-done');
+      clearTimeout(srcEl._t); srcEl._t = setTimeout(() => srcEl.classList.remove('is-done'), 1300);
+      const fab = $('.fab');
+      const target = fab.classList.contains('is-shown') && getComputedStyle(fab).display !== 'none' ? $('.fab-ico') : $('.nav-cart');
+      fly(srcEl, target, `<svg viewBox="0 0 100 120" style="--a:${GUM[cart.length % GUM.length][0]};--b:${GUM[cart.length % GUM.length][1]}"><use href="#g-bear"/></svg>`, () => {
+        [$('.fab'), $('.nav-cart')].forEach(f => { f.classList.remove('bump'); void f.offsetWidth; f.classList.add('bump'); });
+      });
+    }
+  }
+
+  function message() {
+    const lines = cart.map(x => `• ${x.q} × ${x.n}${x.o && x.o !== 'Unidad' && x.o !== 'Combo' ? ` (${x.o})` : ''} — ${x.p ? fmt(x.p * x.q) : 'precio por confirmar'}`);
+    const total = cart.reduce((s, x) => s + x.p * x.q, 0);
+    const pend = cart.some(x => !x.p);
+    const note = ($('#cart-note').value || '').trim();
+    let m = `¡Hola, Chilito Bites! 🌶️ Quiero hacer este pedido:\n\n${lines.join('\n')}\n\nTotal: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
+    if (note) m += `\n\nNota: ${note}`;
+    return m;
+  }
+
+  function drawCart() {
+    const count = cart.reduce((s, x) => s + x.q, 0);
+    const total = cart.reduce((s, x) => s + x.p * x.q, 0);
+    $$('[data-cart-count]').forEach(el => { el.textContent = count; });
+    $$('[data-cart-total]').forEach(el => { el.textContent = fmt(total); });
+    $('#cart-total').textContent = fmt(total);
+    $('#cart-hint').hidden = !cart.some(x => !x.p);
+    $('#cart-empty').hidden = cart.length > 0;
+    $('#cart-list').innerHTML = cart.map((x, i) => `
+      <li class="ci">
+        <div><p class="ci-name">${esc(x.n)}</p>${x.o ? `<p class="ci-opt">${esc(x.o)}</p>` : ''}</div>
+        <span class="ci-price">${x.p ? fmt(x.p * x.q) : 'Por confirmar'}</span>
+        <div class="ci-ctrl">
+          <div class="qty"><button type="button" data-dec="${i}" aria-label="Quitar uno">−</button><span>${x.q}</span><button type="button" data-inc="${i}" aria-label="Agregar uno">+</button></div>
+          <button type="button" class="ci-del" data-del="${i}">Quitar</button>
+        </div>
+      </li>`).join('');
+    const send = $('#cart-send');
+    send.href = cart.length ? waLink(message()) : waLink('');
+    send.setAttribute('aria-disabled', cart.length ? 'false' : 'true');
+    $('#cart-clear').hidden = !cart.length;
+    if (count) $('.fab').classList.add('is-shown');
+  }
+
+  function openCart() {
+    $('#cart-veil').hidden = false; $('#cart').hidden = false;
+    document.body.classList.add('no-scroll');
+    if (lenis) lenis.stop();
+    if (motion) {
+      gsap.fromTo('#cart', { xPercent: 100 }, { xPercent: 0, duration: .5, ease: 'expo.out' });
+      gsap.fromTo('#cart-veil', { opacity: 0 }, { opacity: 1, duration: .3 });
+    }
+    setTimeout(() => $('#cart-close').focus(), 60);
+  }
+  function closeCart() {
+    const done = () => { $('#cart-veil').hidden = true; $('#cart').hidden = true; document.body.classList.remove('no-scroll'); if (lenis) lenis.start(); };
+    if (motion) {
+      gsap.to('#cart', { xPercent: 100, duration: .35, ease: 'power2.in', onComplete: done });
+      gsap.to('#cart-veil', { opacity: 0, duration: .3 });
+    } else done();
+  }
+  function bindCart() {
+    document.addEventListener('click', e => {
+      if (e.target.closest('[data-open-cart]')) { e.preventDefault(); openCart(); }
+    });
+    $('#cart-close').addEventListener('click', closeCart);
+    $('#cart-veil').addEventListener('click', closeCart);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#cart').hidden) closeCart(); });
+    $('#cart-list').addEventListener('click', e => {
+      const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), del = e.target.closest('[data-del]');
+      if (inc) cart[+inc.dataset.inc].q++;
+      if (dec) { const x = cart[+dec.dataset.dec]; x.q--; if (x.q <= 0) cart.splice(+dec.dataset.dec, 1); }
+      if (del) cart.splice(+del.dataset.del, 1);
+      if (inc || dec || del) { save(); drawCart(); }
+    });
+    $('#cart-note').addEventListener('input', () => { $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
+    $('#cart-clear').addEventListener('click', () => { cart = []; save(); drawCart(); });
+    $('#cart-send').addEventListener('click', e => { if (!cart.length) e.preventDefault(); });
+    drawCart();
+  }
+
+  let toastT;
+  function toast(t) {
+    const el = $('#toast'); el.textContent = t; el.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800);
+  }
+
+  // Una gomita que vuela desde el botón hasta el pedido
+  function fly(from, to, html, done) {
+    if (!motion || !from || !to) { if (done) done(); return; }
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'fly'; el.innerHTML = html;
+    document.body.appendChild(el);
+    const x0 = a.left + a.width / 2 - 20, y0 = a.top + a.height / 2 - 20, x1 = b.left + b.width / 2 - 20, y1 = b.top + b.height / 2 - 20;
+    const peak = Math.min(y0, y1) - 120;
+    gsap.set(el, { x: x0, y: y0, scale: .6, rotation: -30 });
+    const tl = gsap.timeline({ onComplete: () => { el.remove(); if (done) done(); } });
+    tl.to(el, { x: x1, duration: .8, ease: 'power1.inOut' }, 0)
+      .to(el, { y: peak, duration: .35, ease: 'power2.out' }, 0)
+      .to(el, { y: y1, duration: .45, ease: 'power2.in' }, .35)
+      .to(el, { rotation: 300, scale: 1.1, duration: .8, ease: 'none' }, 0)
+      .to(el, { scale: .3, opacity: 0, duration: .15 }, .68);
+  }
+
+  /* ---------------------------------------------------------------------
+     HORARIO: abierto o cerrado ahora
+     --------------------------------------------------------------------- */
+  const fmtH = h => `${h % 12 || 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  function status() {
+    let d, h, m;
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Bogota', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+      const get = t => parts.find(p => p.type === t).value;
+      d = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+      h = +get('hour') % 24; m = +get('minute');
+    } catch (e) { const n = new Date(); d = n.getDay(); h = n.getHours(); m = n.getMinutes(); }
+    const now = h + m / 60, today = HORARIO[d];
+    let open = false, txt;
+    if (today && now >= today[0] && now < today[1]) { open = true; txt = `Abierto ahora · hasta las ${fmtH(today[1])}`; }
+    else if (today && now < today[0]) txt = `Cerrado · abrimos hoy a las ${fmtH(today[0])}`;
+    else {
+      let k = 1; while (k < 8 && !HORARIO[(d + k) % 7]) k++;
+      const nx = HORARIO[(d + k) % 7];
+      const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      txt = `Cerrado · abrimos ${k === 1 ? 'mañana' : 'el ' + dias[(d + k) % 7]} a las ${fmtH(nx[0])}`;
+    }
+    $$('[data-status]').forEach(el => { el.hidden = false; el.textContent = open ? 'Abierto ahora' : 'Cerrado ahora'; el.classList.toggle('is-closed', !open); });
+    $$('[data-status-text]').forEach(el => { el.textContent = txt; el.classList.toggle('is-closed', !open); });
+  }
+
+  /* ---------------------------------------------------------------------
+     MENÚ Y NAVEGACIÓN
+     --------------------------------------------------------------------- */
+  let lenis = null;
+  function goTo(hash) {
+    const el = hash === '#inicio' ? document.body : $(hash);
+    if (!el) return;
+    if (lenis) lenis.scrollTo(hash === '#inicio' ? 0 : el, { duration: 1.4 });
+    else el.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
+  }
+  function bindNav() {
+    const burger = $('.nav-burger'), menu = $('#menu-movil');
+    const setMenu = open => {
+      burger.setAttribute('aria-expanded', open);
+      burger.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+      menu.hidden = !open;
+      document.body.classList.toggle('no-scroll', open);
+      if (lenis) open ? lenis.stop() : lenis.start();
+      if (open && motion) gsap.from('#menu-movil a', { y: 40, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out' });
+    };
+    burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const h = a.getAttribute('href');
+      if (h.length < 2) return;
+      e.preventDefault();
+      if (!menu.hidden) setMenu(false);
+      goTo(h);
+    });
+  }
+
+  /* ---------------------------------------------------------------------
+     ESCENA "ASÍ SE HACEN"
+     --------------------------------------------------------------------- */
+  const HEAP = [
+    ['worm', 210, 402, 112, -15], ['ring', 302, 392, 72, 0], ['bear', 384, 398, 60, 12], ['worm', 330, 424, 124, 10],
+    ['ring', 178, 428, 62, 0], ['bear', 252, 420, 56, -20], ['worm', 404, 432, 104, -25], ['ring', 438, 412, 56, 0],
+    ['bear', 300, 440, 58, 5], ['worm', 266, 374, 100, 22], ['ring', 352, 366, 58, 0]
+  ];
+  function buildStage() {
+    const r = rng(3);
+    const gm = HEAP.map((h, i) => {
+      const s = SYM[h[0]], w = h[3], hh = w * s[2] / s[1], c = GUM[i % GUM.length];
+      return `<g transform="translate(${h[1]} ${h[2]})"><g class="gm" style="--a:${c[0]};--b:${c[1]};--chamoy:0;--speck:0"><use href="#${s[0]}" x="${-w / 2}" y="${(-hh / 2).toFixed(1)}" width="${w}" height="${hh.toFixed(1)}" transform="rotate(${h[4]})"/></g></g>`;
+    }).join('');
+    let dust = '';
+    const dc = ['#c2321c', '#e0552a', '#8f1812', '#f08a3a', '#6b130d'];
+    for (let i = 0; i < 90; i++) dust += `<circle cx="222" cy="236" r="${(1.8 + r() * 2.8).toFixed(1)}" fill="${dc[i % dc.length]}" opacity="0" data-tx="${(140 + r() * 320).toFixed(0)}" data-ty="${(360 + r() * 80).toFixed(0)}"/>`;
+    let band = '';
+    for (let x = 104; x <= 496; x += 28) band += `<circle cx="${x}" cy="492" r="11" fill="#1d4f9e"/><circle cx="${x}" cy="492" r="4" fill="#fff7ea"/><circle cx="${x + 14}" cy="512" r="4" fill="#1d4f9e"/>`;
+    $('#stage').innerHTML = `
+      <defs>
+        <linearGradient id="bowlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ead2a6"/></linearGradient>
+        <clipPath id="bowlclip"><path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z"/></clipPath>
+      </defs>
+      <ellipse cx="300" cy="586" rx="200" ry="20" fill="rgba(43,13,9,.14)"/>
+      <g class="bowl">
+        <ellipse cx="300" cy="430" rx="210" ry="48" fill="#e7cc9b"/>
+        <ellipse cx="300" cy="436" rx="196" ry="40" fill="#c9a067"/>
+        <ellipse id="pool" cx="300" cy="438" rx="188" ry="35" fill="#7a1420" opacity="0"/>
+      </g>
+      <g id="gms">${gm}</g>
+      <g class="bowl">
+        <path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z" fill="url(#bowlg)"/>
+        <g clip-path="url(#bowlclip)">${band}<path d="M90 470H510" stroke="#1d4f9e" stroke-width="4"/><path d="M90 530H510" stroke="#1d4f9e" stroke-width="3" stroke-dasharray="10 8"/></g>
+        <path d="M90 430A210 48 0 0 0 510 430" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5"/>
+        <path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z" fill="none" stroke="rgba(43,13,9,.12)" stroke-width="2"/>
+      </g>
+      <path id="stream" d="M364 276C352 320 322 362 304 410" fill="none" stroke="#8e1c22" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+      <g transform="translate(470 170)"><g id="bottle">
+        <path d="M-10 -112L0 -152L10 -112Z" fill="#fff1d6"/>
+        <rect x="-24" y="-116" width="48" height="28" rx="7" fill="#fff1d6"/>
+        <rect x="-36" y="-92" width="72" height="156" rx="22" fill="#7a1420"/>
+        <rect x="-30" y="-48" width="60" height="58" rx="9" fill="#fff1d6"/>
+        <text x="0" y="-12" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="15" fill="#7a1420">CHAMOY</text>
+        <path d="M-22 -80V44" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
+      </g></g>
+      <g transform="translate(150 150)"><g id="shaker"><image href="img/tajin.webp" x="-41" y="-112" width="82" height="224"/></g></g>
+      <g id="dust">${dust}</g>
+      <g transform="translate(300 330)"><g id="pbag"><image href="img/bolsa-gomitas.webp" x="-108" y="-168" width="216" height="336"/></g></g>
+      <g transform="translate(428 210)"><g id="stamp">
+        <circle r="50" fill="#f6b72e"/><circle r="41" fill="none" stroke="#2b0d09" stroke-width="2" stroke-dasharray="5 5"/>
+        <text y="9" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="25" fill="#2b0d09">¡LISTAS!</text>
+      </g></g>
+      <g id="sparks" fill="#f6b72e">${[[170, 160, 26], [450, 330, 20], [200, 420, 16], [400, 110, 14]].map(s => `<use href="#spark" x="${s[0] - s[2] / 2}" y="${s[1] - s[2] / 2}" width="${s[2]}" height="${s[2]}" style="color:#e0552a"/>`).join('')}</g>
+    `;
+  }
+
+  /* ---------------------------------------------------------------------
+     ANIMACIONES
+     --------------------------------------------------------------------- */
+  function drawRibbon(wrap) { return $$('.rib-o, .rib-c, .rib-h', wrap); }
+
+  function intro(onDone) {
+    const L = $('#loader');
+    let seen = false;
+    try { seen = sessionStorage.getItem('chilito-intro') === '1'; sessionStorage.setItem('chilito-intro', '1'); } catch (e) { seen = true; }
+    if (!motion || seen) { onDone(); return; }
+    L.classList.add('on');
+    const tl = gsap.timeline({ onComplete: () => { L.remove(); } });
+    tl.from('.loader-logo', { scale: .3, rotation: -18, opacity: 0, duration: .8, ease: 'back.out(2.2)' })
+      .from('.loader-txt', { y: 14, opacity: 0, duration: .4 }, .3)
+      .to('.loader-bar span', { width: '100%', duration: .9, ease: 'power2.inOut' }, .3)
+      .to('.loader-logo', { rotation: 6, duration: .12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1)
+      .add(onDone, 1.25)
+      .to(L, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'expo.inOut' }, 1.2);
+    L.addEventListener('click', () => tl.progress(1));
+  }
+
+  function heroIn() {
+    if (!motion) return;
+    const tl = gsap.timeline();
+    tl.from('.hero-kicker', { y: 20, opacity: 0, duration: .5 })
+      .from('.hero .ch', { yPercent: 115, rotation: 8, duration: .9, stagger: .035, ease: 'expo.out' }, 0)
+      .from('.hero-bag', { yPercent: -60, rotation: -40, scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .55)' }, .2)
+      .fromTo(drawRibbon($('.hero .rib-wrap')), { strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, .3)
+      .fromTo(drawRibbon($('.hero .rib-front')), { strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, .3)
+      .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
+      .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
+  }
+
+  function animate() {
+    // Desplazamiento suave con mouse o trackpad
+    if (window.Lenis && matchMedia('(pointer: fine)').matches) {
+      lenis = new Lenis({ lerp: .11, wheelMultiplier: 1 });
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add(t => lenis.raf(t * 1000));
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    // Portada: al bajar, la bolsa cae y el título sube
+    gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } })
+      .to('.hero-title', { yPercent: -45, ease: 'none' }, 0)
+      .to('.hero-bag', { yPercent: 28, rotation: 14, scale: 1.12, ease: 'none' }, 0)
+      .to('.hero .pat', { yPercent: 12, ease: 'none' }, 0)
+      .to('.hero-copy, .hero-foot, .badge', { opacity: 0, y: -40, ease: 'none' }, 0);
+    $$('.hero .fl').forEach(f => gsap.to(f, { y: () => -window.innerHeight * .5 * (+f.dataset.depth), ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } }));
+
+    // Gomitas que siguen el mouse
+    if (matchMedia('(pointer: fine)').matches) {
+      const fls = $$('.fl').map(f => ({ el: f.firstElementChild, d: +f.dataset.depth, x: gsap.quickTo(f.firstElementChild, 'x', { duration: .9, ease: 'power3' }), y: gsap.quickTo(f.firstElementChild, 'y', { duration: .9, ease: 'power3' }) }));
+      window.addEventListener('pointermove', e => {
+        const nx = e.clientX / window.innerWidth - .5, ny = e.clientY / window.innerHeight - .5;
+        fls.forEach(f => { f.x(nx * 40 * f.d); f.y(ny * 30 * f.d); });
+      }, { passive: true });
+    }
+
+    // Cintas cruzadas: se mueven más rápido cuando haces scroll
+    const tapes = $$('[data-tape]').map(el => ({ el, dir: +el.dataset.tape, x: 0 }));
+    let vel = 0;
+    ScrollTrigger.create({ onUpdate: s => { vel = s.getVelocity(); } });
+    gsap.ticker.add(() => {
+      const boost = Math.min(Math.abs(vel) / 400, 6);
+      vel *= .92;
+      tapes.forEach(t => {
+        const half = t.el.scrollWidth / 2 || 1;
+        t.x -= (1.1 + boost) * t.dir;
+        if (t.x <= -half) t.x += half;
+        if (t.x > 0) t.x -= half;
+        t.el.style.transform = `translate3d(${t.x}px,0,0)`;
+      });
+    });
+
+    // Encabezado: se esconde al bajar y aparece al subir
+    const nav = $('#nav');
+    ScrollTrigger.create({
+      start: 140, end: 'max',
+      onUpdate: s => nav.classList.toggle('hide', !isMobile() && s.direction === 1 && $('#menu-movil').hidden),
+      onLeaveBack: () => nav.classList.remove('hide')
+    });
+    ScrollTrigger.create({ trigger: '.hero', start: 'bottom 80%', onEnter: () => $('.fab').classList.add('is-shown'), onLeaveBack: () => { if (!cart.length) $('.fab').classList.remove('is-shown'); } });
+
+    // Enlace activo del menú
+    $$('.nav-links a').forEach(a => {
+      const sec = $(a.getAttribute('href'));
+      if (sec) ScrollTrigger.create({ trigger: sec, start: 'top 50%', end: 'bottom 50%', onToggle: s => a.classList.toggle('is-on', s.isActive) });
+    });
+
+    processScene();
+    showcase();
+    dulces();
+    combos();
+    reveals();
+    finalScene();
+  }
+
+  function processScene() {
+    const gms = $$('#stage .gm');
+    const dust = $$('#dust circle');
+    const steps = $$('#steps li');
+    const meterEl = $('#meter');
+    gsap.set('#bottle', { x: 300, rotation: 0, opacity: 0, transformOrigin: '36px 152px' });
+    gsap.set('#shaker', { x: -300, rotation: 0, opacity: 0, transformOrigin: '50% 50%' });
+    gsap.set('#pbag', { y: 340, opacity: 0, scale: .8, transformOrigin: '50% 50%' });
+    gsap.set('#stamp', { scale: 0, rotation: -30, transformOrigin: '50% 50%' });
+    gsap.set('#sparks use', { scale: 0, transformOrigin: '50% 50%' });
+    gsap.set(gms, { y: -560, opacity: 0, rotation: () => gsap.utils.random(-90, 90), transformOrigin: '50% 50%' });
+
+    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    // 1. Caen las gomitas
+    gms.forEach((g, i) => tl.to(g, { opacity: 1, duration: .05 }, i * .1).to(g, { y: 0, rotation: 0, duration: 1, ease: 'bounce.out' }, i * .1));
+    // 2. Chamoy
+    tl.to('#bottle', { x: 0, opacity: 1, duration: .7, ease: 'power2.out' }, 2.2)
+      .to('#bottle', { rotation: -135, duration: .7, ease: 'power2.inOut' }, 2.8)
+      .to('#stream', { strokeDashoffset: 0, duration: .5 }, 3.4)
+      .to('#pool', { opacity: .9, duration: .8 }, 3.7)
+      .to(gms, { '--chamoy': 1, duration: .8, stagger: .03 }, 3.8)
+      .to('#stream', { strokeDashoffset: -1, duration: .4 }, 4.6)
+      .to('#bottle', { rotation: 0, x: 320, opacity: 0, duration: .7, ease: 'power2.in' }, 4.8);
+    // 3. Tajín
+    tl.to('#shaker', { x: 0, opacity: 1, duration: .6, ease: 'power2.out' }, 5.4)
+      .to('#shaker', { rotation: 140, duration: .6, ease: 'power2.inOut' }, 5.8)
+      .to('#shaker', { x: 14, y: -10, duration: .14, yoyo: true, repeat: 9, ease: 'sine.inOut' }, 6.4);
+    dust.forEach((c, i) => {
+      const t0 = 6.4 + (i / dust.length) * 1.2;
+      tl.to(c, { opacity: 1, duration: .05 }, t0)
+        .to(c, { x: +c.dataset.tx - 222, y: +c.dataset.ty - 236, duration: .45, ease: 'power1.in' }, t0)
+        .to(c, { opacity: 0, duration: .1 }, t0 + .42);
+    });
+    tl.to(gms, { '--speck': 1, duration: 1.2, stagger: .04 }, 6.6)
+      .to('#shaker', { rotation: 0, x: -320, opacity: 0, duration: .6, ease: 'power2.in' }, 7.9);
+    // 4. A la bolsa
+    tl.to('#stage .bowl', { y: 60, scale: .9, opacity: 0, svgOrigin: '300 520', duration: .9, ease: 'power2.in' }, 8.6)
+      .to('#pbag', { y: 0, opacity: 1, scale: 1, duration: .9, ease: 'back.out(1.6)' }, 8.6);
+    gms.forEach((g, i) => {
+      const h = HEAP[i];
+      tl.to(g, { keyframes: [{ x: (300 - h[1]) * .5, y: -180 - (i % 3) * 30, duration: .3, ease: 'power2.out' }, { x: 300 - h[1], y: 168 - h[2], scale: .25, opacity: 0, duration: .3, ease: 'power2.in' }] }, 8.7 + i * .05);
+    });
+    tl.to('#stamp', { scale: 1, rotation: 10, duration: .6, ease: 'back.out(3)' }, 9.6)
+      .to('#sparks use', { scale: 1, duration: .4, stagger: .08, ease: 'back.out(3)' }, 9.7)
+      .to({}, { duration: .6 }, 10.2);
+
+    const marks = [0, 2.2, 5.4, 8.6];
+    const total = tl.duration();
+    let cur = 0;
+    ScrollTrigger.create({
+      trigger: '#asi', start: 'top top', end: () => '+=' + window.innerHeight * 3.4,
+      pin: '.process-pin', scrub: .6, animation: tl, anticipatePin: 1,
+      onUpdate: s => {
+        const t = s.progress * total;
+        let k = 0; marks.forEach((m, i) => { if (t >= m - .05) k = i; });
+        if (k !== cur) { cur = k; steps.forEach((li, i) => li.classList.toggle('is-on', i === k)); }
+        meterEl.style.height = (s.progress * 100).toFixed(1) + '%';
+      }
+    });
+    gsap.from('.process-title, .process .kicker', { y: 40, opacity: 0, duration: .8, stagger: .1, ease: 'power3.out', scrollTrigger: { trigger: '#asi', start: 'top 70%' } });
+  }
+
+  let showST = null;
+  function showcase() {
+    const slides = $$('#show .slide');
+    const N = slides.length;
+    const dots = $$('#show-dots button');
+    const T = i => i * 2;
+    const total = T(N - 1) + 1.2;
+    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    tl.fromTo(drawRibbon(slides[0]), { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .9 }, 0);
+    slides.forEach((s, i) => {
+      gsap.set(s, { clipPath: i === 0 ? 'circle(150% at 50% 60%)' : 'circle(0% at 50% 60%)' });
+      if (i === 0) return;
+      const a = T(i) - 1, prev = slides[i - 1];
+      tl.to(s, { clipPath: 'circle(150% at 50% 60%)', duration: .9, ease: 'power2.inOut' }, a)
+        .to($('.slide-bag', prev), { yPercent: -60, rotation: 18, scale: .8, duration: .8, ease: 'power2.in' }, a)
+        .from($$('.ch', s), { yPercent: 115, duration: .5, stagger: .03, ease: 'power3.out' }, a + .3)
+        .from($('.slide-bag', s), { yPercent: 70, rotation: -30, scale: .6, duration: .7, ease: 'back.out(1.4)' }, a + .2)
+        .from($$('.fl', s), { scale: 0, duration: .4, stagger: .04, ease: 'back.out(2)' }, a + .45)
+        .from([...$$('.slide-info > *', s), ...$$('.slide-buy > *', s), $('.slide-num', s)], { y: 30, opacity: 0, duration: .4, stagger: .03 }, a + .5)
+        .fromTo(drawRibbon(s), { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .9 }, a + .7);
+    });
+    tl.to({}, { duration: Math.max(0, total - tl.duration()) });
+
+    let cur = 0;
+    const setActive = k => {
+      if (k === cur) return; cur = k;
+      slides.forEach((s, i) => { s.classList.toggle('is-active', i === k); s.inert = i !== k; });
+      dots.forEach((d, i) => d.setAttribute('aria-current', i === k));
+    };
+    slides.forEach((s, i) => { s.inert = i !== 0; });
+    showST = ScrollTrigger.create({
+      trigger: '#gomitas', start: 'top top', end: () => '+=' + window.innerHeight * N * 1.1,
+      pin: true, scrub: .7, animation: tl, anticipatePin: 1,
+      onUpdate: s => {
+        const t = s.progress * tl.duration();
+        let k = 0; for (let i = 1; i < N; i++) if (t >= T(i) - .45) k = i;
+        setActive(k);
+      }
+    });
+    $('#show-dots').addEventListener('click', e => {
+      const b = e.target.closest('[data-dot]'); if (!b) return;
+      const i = +b.dataset.dot;
+      const y = showST.start + (T(i) + .05) / tl.duration() * (showST.end - showST.start);
+      if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
+    });
+    gsap.from($$('.ch', slides[0]), { yPercent: 115, duration: .9, stagger: .04, ease: 'expo.out', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
+    gsap.from($('.slide-bag', slides[0]), { yPercent: 50, rotation: -20, opacity: 0, duration: 1, ease: 'back.out(1.4)', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
+  }
+
+  function dulces() {
+    const track = $('#dulces-track');
+    const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+    const tl = gsap.timeline({ defaults: { ease: 'none' } });
+    tl.to(track, { x: () => -dist() }, 0).to('.dulces-bg', { xPercent: -35 }, 0);
+    ScrollTrigger.create({ trigger: '#dulces', start: 'top top', end: () => '+=' + (dist() + window.innerHeight * .3), pin: '.dulces-pin', scrub: .6, animation: tl, anticipatePin: 1, invalidateOnRefresh: true });
+    gsap.from('.dulces-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#dulces', start: 'top 70%' } });
+    gsap.from('.candy', { y: 120, rotation: 12, opacity: 0, stagger: .06, duration: .8, ease: 'back.out(1.4)', clearProps: 'transform', scrollTrigger: { trigger: '#dulces', start: 'top 60%' } });
+  }
+
+  function combos() {
+    const cards = $$('.combo');
+    cards.forEach((c, i) => {
+      if (i === cards.length - 1) return;
+      gsap.to(c, { scale: .93, filter: 'brightness(.82)', ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top 75%', end: 'top 25%', scrub: true } });
+    });
+    gsap.from('.combos-head > *', { y: 50, opacity: 0, stagger: .1, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: '#combos', start: 'top 70%' } });
+    cards.forEach(c => gsap.from($$('.it', c), { scale: 0, rotation: -40, stagger: .08, duration: .7, ease: 'back.out(1.8)', scrollTrigger: { trigger: c, start: 'top 75%' } }));
+  }
+
+  function reveals() {
+    // Fruta
+    gsap.from('.antojos-giant span', { xPercent: 20, ease: 'none', scrollTrigger: { trigger: '#antojos', start: 'top bottom', end: 'bottom top', scrub: .6 } });
+    gsap.from('.fruit-img', { y: 160, rotation: -18, scale: .7, opacity: 0, duration: 1.1, ease: 'back.out(1.5)', scrollTrigger: { trigger: '#antojos', start: 'top 65%' } });
+    gsap.from('.fruit-ring', { scale: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '#antojos', start: 'top 65%' } });
+    gsap.from('.builder', { y: 80, opacity: 0, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: '.builder', start: 'top 85%' } });
+    gsap.to('.fruit-img', { yPercent: -10, rotation: 6, ease: 'none', scrollTrigger: { trigger: '#antojos', start: 'top bottom', end: 'bottom top', scrub: .8 } });
+    // Paquete
+    gsap.from('.paquete-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#paquete', start: 'top 70%' } });
+    gsap.from('.bag', { y: 60, rotation: () => gsap.utils.random(-14, 14), opacity: 0, stagger: .06, duration: .7, ease: 'back.out(1.6)', clearProps: 'transform', scrollTrigger: { trigger: '#bags', start: 'top 85%' } });
+    gsap.from('.addon', { y: 50, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#adds', start: 'top 85%' } });
+    gsap.to('#paquete .pat', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '#paquete', start: 'top bottom', end: 'bottom top', scrub: .6 } });
+    // Carta
+    gsap.from('.carta-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#carta', start: 'top 70%' } });
+  }
+
+  function finalScene() {
+    const wrap = $('.final .rib-wrap');
+    const parts = drawRibbon(wrap);
+    gsap.set(parts, { strokeDasharray: '1 1', strokeDashoffset: 1 });
+    const drop = document.createElement('div');
+    drop.className = 'final-drop';
+    drop.innerHTML = '<svg viewBox="0 0 60 80"><use href="#drop"/></svg>';
+    drop.style.cssText = 'position:absolute;z-index:3;width:clamp(28px,3vw,44px);aspect-ratio:60/80;left:0;top:0;opacity:0;pointer-events:none';
+    $('.final').appendChild(drop);
+    const placeDrop = () => {
+      const svg = [...$$('svg', wrap)].find(s => getComputedStyle(s).display !== 'none');
+      if (!svg) return;
+      const p = $('.rib-c', svg), L = p.getTotalLength(), pt = p.getPointAtLength(L);
+      const m = p.getScreenCTM(), sec = $('.final').getBoundingClientRect();
+      const x = pt.x * m.a + pt.y * m.c + m.e - sec.left, y = pt.x * m.b + pt.y * m.d + m.f - sec.top;
+      drop.style.left = (x - drop.offsetWidth / 2) + 'px'; drop.style.top = (y - drop.offsetHeight * .25) + 'px';
+    };
+    let dropped = false;
+    ScrollTrigger.create({
+      trigger: '.final', start: 'top 75%', end: 'top 5%', scrub: .6,
+      animation: gsap.to(parts, { strokeDashoffset: 0, ease: 'none' }),
+      onUpdate: s => {
+        if (s.progress > .98 && !dropped) {
+          dropped = true; placeDrop();
+          gsap.fromTo(drop, { opacity: 1, y: 0, scale: .2 }, { scale: 1, duration: .35, ease: 'back.out(2)' });
+          gsap.to(drop, { y: () => ($('.final-title').getBoundingClientRect().top - drop.getBoundingClientRect().top) + 10, duration: .7, delay: .4, ease: 'power2.in', onComplete: () => {
+            gsap.to(drop, { scaleY: .3, scaleX: 1.6, opacity: 0, duration: .25 });
+            gsap.fromTo('.final-title .ch', { y: 0 }, { y: 14, duration: .12, yoyo: true, repeat: 1, stagger: .02, ease: 'power2.out' });
+          } });
+        } else if (s.progress < .5 && dropped) { dropped = false; gsap.set(drop, { opacity: 0, y: 0 }); }
+      }
+    });
+    gsap.from('.final .ch', { yPercent: 115, stagger: .03, duration: .8, ease: 'expo.out', scrollTrigger: { trigger: '.final-in', start: 'top 80%' } });
+    gsap.from('.final-in .kicker, .final-in .btns, .info-card', { y: 40, opacity: 0, stagger: .1, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '.final-in', start: 'top 75%' } });
+  }
+
+  /* ---------------------------------------------------------------------
+     ARRANQUE
+     --------------------------------------------------------------------- */
+  buildDefs();
+  renderShow();
+  renderDulces();
+  renderCombos();
+  renderBuilder();
+  renderPaquete();
+  renderCarta();
+  buildStage();
+
+  $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
+  $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
+  let uid = 0;
+  $$('[data-ribbon]').forEach(el => makeRibbon(el, el.dataset.ribbon, el.dataset.flip === '1', el.hasAttribute('data-front'), uid++));
+  $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
+  $$('.papel').forEach(makePapel);
+  $$('[data-tape]').forEach(el => {
+    const words = ['Dulce', 'Ácido', 'Picantico', 'Chamoy', 'Tajín', 'Hecho en Pasto', 'Pica rico'];
+    const one = words.map(w => `<span>${w}</span><span><em>✦</em></span>`).join('');
+    el.innerHTML = one + one + one + one;
+  });
+  $$('[data-wa]').forEach(a => { a.href = waLink('¡Hola, Chilito Bites! 🌶️ Quiero hacer un pedido'); });
+  $$('.hero-title .fit').forEach(el => { el.dataset.group = 'hero'; el.dataset.maxh = '.2'; });
+  $$('.final-title .fit').forEach(el => { el.dataset.group = 'final'; el.dataset.maxh = '.2'; });
+  $('.antojos-giant .fit').dataset.maxh = '.3';
+
+  splitChars();
+  fitAll();
+  bindCart();
+  bindNav();
+  status();
+  setInterval(status, 60000);
+
+  if (motion) {
+    intro(heroIn);
+    animate();
+  } else {
+    $('#loader').remove();
+  }
+
+  // Recalcula tamaños cuando cargan las letras y las fotos, o al girar el celular
+  const refresh = () => { fitAll(); if (motion) ScrollTrigger.refresh(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
+  window.addEventListener('load', refresh);
+  let rw = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - rw) < 2) return;
+    rw = window.innerWidth;
+    clearTimeout(window._fitT);
+    window._fitT = setTimeout(refresh, 150);
+  });
+})();
