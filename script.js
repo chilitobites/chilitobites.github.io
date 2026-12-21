@@ -1863,6 +1863,9 @@
   $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
   $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
   const ribs = { hero: null, slides: [], final: null };
+  $$('.hero-title .fit').forEach(el => { el.dataset.group = 'hero'; el.dataset.maxh = '.2'; });
+  $$('.final-title .fit').forEach(el => { el.dataset.group = 'final'; el.dataset.maxh = '.2'; });
+  $('.antojos-giant .fit').dataset.maxh = '.3';
   splitChars();
   { const cc = $$('.hero-title .fit')[1].querySelectorAll('.ch'); if (cc[4]) cc[4].insertAdjacentHTML('afterend', '<span class="ch-gap" aria-hidden="true"></span>'); }
   fitAll();
@@ -1882,12 +1885,7 @@
     el.innerHTML = one + one + one + one;
   });
   $$('[data-wa]').forEach(a => { a.href = waLink('¡Hola, Chilito Bites! 🌶️ Quiero hacer un pedido'); });
-  $$('.hero-title .fit').forEach(el => { el.dataset.group = 'hero'; el.dataset.maxh = '.2'; });
-  $$('.final-title .fit').forEach(el => { el.dataset.group = 'final'; el.dataset.maxh = '.2'; });
-  $('.antojos-giant .fit').dataset.maxh = '.3';
 
-  splitChars();
-  fitAll();
   bindCart();
   bindNav();
   status();
