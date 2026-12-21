@@ -21,11 +21,13 @@
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/bolsa-gomitas.webp" as="image">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 <script>
   /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
   document.documentElement.classList.add('js');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+  /* Por si algo falla, la portada se muestra igual a los 3 segundos */
+  setTimeout(function () { var h = document.querySelector('.hero'); if (h) h.classList.add('laid'); }, 3000);
 </script>
 </head>
 <body>
@@ -44,7 +46,7 @@
 
 <header class="nav" id="nav">
   <a class="nav-logo" href="#inicio" aria-label="Chilito Bites, ir al inicio"><img src="img/logo.webp" alt="" width="333" height="256"></a>
-  <nav class="nav-links" aria-label="Secciones">
+  <nav class="nav-links" aria-label="Secciones de la página">
     <a href="#asi">Así se hacen</a>
     <a href="#gomitas">Gomitas</a>
     <a href="#dulces">Dulces</a>
@@ -54,10 +56,10 @@
     <a href="#carta">Carta</a>
   </nav>
   <span class="nav-status" data-status hidden></span>
-  <button class="nav-cart" type="button" data-open-cart aria-label="Ver tu pedido">
+  <button class="nav-cart" type="button" data-open-cart>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     <span class="nav-cart-txt">Tu pedido</span>
-    <b data-cart-count>0</b>
+    <b data-cart-count>0</b><span class="sr"> productos</span>
   </button>
   <button class="nav-burger" type="button" aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir menú">
     <span></span><span></span>
@@ -65,7 +67,7 @@
 </header>
 
 <div class="mmenu" id="menu-movil" hidden>
-  <nav aria-label="Secciones">
+  <nav aria-label="Menú del celular">
     <a href="#asi"><i>01</i>Así se hacen</a>
     <a href="#gomitas"><i>02</i>Gomitas</a>
     <a href="#dulces"><i>03</i>Dulces mexicanos</a>
@@ -296,8 +298,8 @@
 </footer>
 
 <!-- Botón flotante del pedido -->
-<button class="fab" type="button" data-open-cart aria-label="Ver tu pedido">
-  <span class="fab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><b data-cart-count>0</b></span>
+<button class="fab" type="button" data-open-cart>
+  <span class="fab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2"/></svg><b data-cart-count aria-hidden="true">0</b></span>
   <span class="fab-txt"><small>Tu pedido</small><span data-cart-total>$0</span></span>
 </button>
 
@@ -336,6 +338,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=8"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>

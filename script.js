@@ -65,7 +65,7 @@
   const COMBOS = [
     { n: 'Triple antojo', p: 23000, it: ['1 gomita enchilada de 100 g', '1 gomita ahogada de 100 g', '1 gomita empanizada de 100 g'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
     { n: 'Doble antojo', p: 31000, it: ['1 gomita ahogada de 200 g', '1 gomita empanizada de 200 g'], cc: '#f6b72e', ct: '#2b0d09', vis: 'doble' },
-    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#d6246e', ct: '#fff1d6', vis: 'mexicano' },
+    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#c01f63', ct: '#fff1d6', vis: 'mexicano' },
     { n: 'Antojito explosión', p: 14000, it: ['1 gomita enchilada de 100 g', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#5b2a86', ct: '#fff1d6', vis: 'explosion' }
   ];
 
@@ -111,7 +111,8 @@
   const fmt = p => money.format(p).replace(/\s/g, '');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const waLink = txt => `https://api.whatsapp.com/send?phone=${WHATSAPP}${txt ? '&text=' + encodeURIComponent(txt) : ''}`;
-  const isMobile = () => window.innerWidth < 900;
+  const mqMobile = window.matchMedia('(max-width: 900px)');
+  const isMobile = () => mqMobile.matches;
 
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) doc.classList.remove('motion');
@@ -388,35 +389,134 @@
      --------------------------------------------------------------------- */
   const RATIO = 579 / 900;
   let heroBox = null, slideBox = null;
+  // Contorno real de la bolsa en la foto: [alto, borde izquierdo, borde derecho], de 0 a 1
+  const OUT = [[0,.1934,.7081],[.0033,.0622,.8342],[.0067,.038,.9551],[.0111,.0276,.9655],[.0167,.019,.9741],[.0244,0,.9827],[.0333,.0035,.9931],[.0444,0,1],[.0611,.0069,.9948],[.0833,0,.9965],[.1111,0,1],[.1667,0,1],[.2222,.0035,.9931],[.3333,.0138,.9862],[.4444,.0207,.9758],[.5556,.0311,.9689],[.6667,.0397,.9603],[.7778,.0466,.9534],[.8667,.0535,.9499],[.9222,.057,.943],[.9556,.0984,.8946],[.9778,.2625,.7599],[.9889,.3575,.7064],[1,.5112,.6045]];
+  const outlineAt = v => {
+    if (v <= 0) return [OUT[0][1], OUT[0][2]];
+    for (let i = 1; i < OUT.length; i++) if (v <= OUT[i][0]) { const a = OUT[i - 1], b = OUT[i], k = (v - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+    const l = OUT[OUT.length - 1]; return [l[1], l[2]];
+  };
+  // Bolsa girada: de coordenadas de la bolsa (desde su centro) a la pantalla, y al revés
+  const bagFrame = B => {
+    const c = Math.cos(B.ang), s = Math.sin(B.ang);
+    return { toS: (X, Y) => [B.cx + X * c - Y * s, B.cy + X * s + Y * c], toL: (x, y) => { const dx = x - B.cx, dy = y - B.cy; return [dx * c + dy * s, -dx * s + dy * c]; } };
+  };
+  const bagPoly = B => {
+    const F = bagFrame(B), L = [], R = [];
+    OUT.forEach(([v, a, b]) => { L.push(F.toS((a - .5) * B.bw, (v - .5) * B.bh)); R.push(F.toS((b - .5) * B.bw, (v - .5) * B.bh)); });
+    return L.concat(R.reverse());
+  };
+  // Lo que ocupa la bolsa a lo ancho entre dos alturas
+  const bagSpan = (poly, y0, y1) => {
+    let a = Infinity, b = -Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      for (let k = 0; k <= 10; k++) { const x = p[0] + (q[0] - p[0]) * k / 10, y = p[1] + (q[1] - p[1]) * k / 10; if (y >= y0 && y <= y1) { a = Math.min(a, x); b = Math.max(b, x); } }
+    }
+    return [a, b];
+  };
+  const bagExt = ang => { const P = bagPoly({ cx: 0, cy: 0, bw: RATIO, bh: 1, ang }); return [Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))]; };
+  // Dónde quedan el techo y la base de las mayúsculas dentro de cada letra
+  const capK = () => {
+    try {
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = `100px ${getComputedStyle($('.hero-title .giant')).fontFamily}`;
+      const m = c.measureText('E'), a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent, cap = m.actualBoundingBoxAscent;
+      if (a && cap) { const base = (.86 - (a + d) / 100) / 2 + a / 100; return { base, top: base - cap / 100 }; }
+    } catch (e) {}
+    return { base: .855, top: 0 };
+  };
+
   function layout() {
-    // Portada: la bolsa va debajo del título, centrada
+    // Portada: la bolsa va de ladito, metida entre las letras de ENCHI·LADAS.
+    // En pantallas angostas queda debajo, asomada detrás de las letras.
     const hero = $('.hero'), H = hero.clientHeight, W = hero.clientWidth;
-    const title = $('.hero-title'), copy = $('.hero-copy');
-    hero.classList.remove('compact'); copy.style.maxWidth = '';
-    const tb = title.offsetTop + title.offsetHeight;
-    const gap = Math.max(12, H * .025);
-    const top = tb + gap;
-    let bottom = H - Math.max(24, H * .05);
-    let h = Math.min(bottom - top, H * .6);
-    // Si el texto de la izquierda choca con la bolsa, primero se angosta el texto;
-    // si aun así no cabe, la bolsa queda encima del texto (como en el celular)
-    if (W / 2 - h * RATIO / 2 < copy.offsetLeft + copy.offsetWidth + 16) {
-      const maxW = W / 2 - h * RATIO / 2 - 28 - copy.offsetLeft;
-      let ok = false;
-      if (maxW >= 250) {
-        hero.classList.add('compact'); copy.style.maxWidth = maxW.toFixed(0) + 'px';
-        ok = copy.offsetTop > tb + 30;
+    const copy = $('.hero-copy'), lines = $$('.hero-title .fit'), l2 = lines[1];
+    const chars2 = $('.chars', l2), gapEl = $('.ch-gap', l2), ch1 = $$('.ch', lines[0]), ch2 = $$('.ch', l2);
+    const ang = (parseFloat(getComputedStyle(hero).getPropertyValue('--tilt')) || 0) * Math.PI / 180;
+    const [e0, e1] = bagExt(ang), K = capK();
+    const fs0 = parseFloat(l2.style.getPropertyValue('--fs')) || parseFloat(getComputedStyle(l2).fontSize);
+    const setFs = fs => lines.forEach(l => l.style.setProperty('--fs', fs.toFixed(1) + 'px'));
+    hero.classList.remove('compact', 'tuck'); copy.style.maxWidth = '';
+    if (gapEl) gapEl.style.setProperty('--gap', '0px');
+    chars2.style.translate = '';
+    const portrait = W < 760 || H > W * 1.05;
+    const mb = Math.max(24, H * .045), gap = Math.max(12, H * .022);
+    const lineM = fs => { const r1 = elRect(ch1[0], hero), r2 = elRect(ch2[0], hero); return { top1: r1[1] + K.top * fs, top2: r2[1] + K.top * fs, base2: r2[1] + K.base * fs }; };
+    const bagFrom = (yTop, yBot, maxH) => { const bh = Math.max(140, Math.min((yBot - yTop) / (e1 - e0), maxH)); return { cx: W / 2, cy: yTop - bh * e0, bw: bh * RATIO, bh, ang }; };
+    // Arma la bolsa entre yTop y el fondo. Si el texto de la izquierda choca con ella, primero se angosta;
+    // si no alcanza, la bolsa termina encima del texto. También deja un carril libre para la cinta
+    // entre las letras y el texto (si falta, se esconde el párrafo largo).
+    const lane = ribWidth(W, portrait)[1] * 2.9;
+    const setCompact = (on, maxW) => { hero.classList.toggle('compact', on); copy.style.maxWidth = on && maxW ? maxW.toFixed(0) + 'px' : ''; };
+    const fitBag = (yTop, maxH, laneTop) => {
+      let compact = false;
+      setCompact(false);
+      if (!portrait && elRect(copy, hero)[1] - laneTop < lane) { compact = true; setCompact(true); }
+      let Bt = bagFrom(yTop, H - mb, maxH), cp = elRect(copy, hero), [xa] = bagSpan(bagPoly(Bt), cp[1] - 12, H);
+      if (xa !== Infinity && xa <= cp[2] + 16) {
+        const maxW = xa - 28 - cp[0];
+        let fixed = false;
+        if (!portrait && maxW >= 250) {
+          setCompact(true, maxW); cp = elRect(copy, hero); [xa] = bagSpan(bagPoly(Bt), cp[1] - 12, H);
+          fixed = xa === Infinity || xa > cp[2] + 16;
+          if (!fixed) setCompact(compact);
+        }
+        if (!fixed) Bt = bagFrom(yTop, elRect(copy, hero)[1] - gap, maxH);
       }
-      if (!ok) {
-        hero.classList.remove('compact'); copy.style.maxWidth = '';
-        bottom = Math.min(bottom, copy.offsetTop - gap); h = Math.min(bottom - top, H * .6);
+      return { Bt, short: portrait ? 0 : Math.max(0, lane - (elRect(copy, hero)[1] - laneTop)) };
+    };
+
+    let B = null, mode = 'tuck', gL = 0, gR = 0;
+    if (!portrait && gapEl) {
+      let f = fs0, fits = false;
+      for (let it = 0; it < 9; it++) {
+        setFs(f);
+        const m = lineM(f), { Bt, short } = fitBag(m.top2 - .2 * f, H * .8, m.base2);
+        const [xa, xb] = bagSpan(bagPoly(Bt), m.top2, m.base2);
+        const pad = .05 * f;
+        gL = W / 2 - xa + pad; gR = xb - W / 2 + pad;
+        const wL = ch2[4].offsetLeft + ch2[4].offsetWidth - ch2[0].offsetLeft, wR = ch2[9].offsetLeft + ch2[9].offsetWidth - ch2[5].offsetLeft;
+        const room = W * .46;
+        let k = Math.min((room - gL) / wL, (room - gR) / wR);
+        if (short > 0) k = Math.min(k, 1 - short / (1.6 * f) - .01);
+        B = Bt;
+        if (k >= 1) { fits = true; break; }
+        if (k <= 0) break;
+        f *= Math.max(.5, k * .995);
+      }
+      if (fits && f >= fs0 * .56 && B.bh >= H * .4) mode = 'split';
+    }
+    if (mode === 'split') {
+      gapEl.style.setProperty('--gap', (gL + gR).toFixed(1) + 'px');
+      chars2.style.translate = (W / 2 - gL - elRect(gapEl, hero)[0]).toFixed(1) + 'px 0';
+    } else {
+      hero.classList.add('tuck');
+      const maxH = H * .62;
+      let f = fs0;
+      for (let it = 0; it < 6; it++) {
+        setFs(f);
+        const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, (portrait ? W * .8 : W * .5) / RATIO);
+        let yTop = m.top2 + capH * .5, short = 0;
+        for (let k = 0; k < 4; k++) {
+          const r = fitBag(yTop, mh, m.base2);
+          B = r.Bt; short = r.short;
+          // El logo de la bolsa siempre queda a la vista, debajo de las letras
+          const logoTop = B.cy - B.bh * .5 + B.bh * .19;
+          if (logoTop >= m.base2 + 4) break;
+          yTop += m.base2 + 4 - logoTop;
+        }
+        if (short <= 0 || f < fs0 * .6) break;
+        f *= 1 - short / (1.6 * f) - .01;
       }
     }
-    h = Math.max(h, 140);
-    const bt = top + Math.max(0, (bottom - top - h) / 2);
-    hero.style.setProperty('--bag-top', bt.toFixed(1) + 'px');
-    hero.style.setProperty('--bag-h', h.toFixed(1) + 'px');
-    heroBox = { x0: W / 2 - h * RATIO / 2, x1: W / 2 + h * RATIO / 2, y0: bt, y1: bt + h };
+    hero.style.setProperty('--bag-top', (B.cy - B.bh / 2).toFixed(1) + 'px');
+    hero.style.setProperty('--bag-h', B.bh.toFixed(1) + 'px');
+    const tx = parseFloat(chars2.style.translate) || 0;
+    const xs = [...ch1, ...ch2].map(c => { const r = elRect(c, hero); return ch2.includes(c) ? [r[0] + tx, r[2] + tx] : [r[0], r[2]]; });
+    const mm = lineM(parseFloat(l2.style.getPropertyValue('--fs')));
+    if (!document.fonts || document.fonts.status === 'loaded') hero.classList.add('laid');
+    heroBox = { ...B, mode, title: [Math.min(...xs.map(x => x[0])), mm.top1, Math.max(...xs.map(x => x[1])), mm.base2] };
 
     // Sabores: la bolsa entre la palabra gigante y lo de abajo
     const s0 = $('#show .slide');
@@ -545,36 +645,127 @@
   function sizeOf(el) { return [el.clientWidth, el.clientHeight]; }
   function ribWidth(W, portrait) { const rw = portrait ? Math.max(12, Math.min(18, W * .04)) : Math.max(15, Math.min(28, W * .016)); return [rw + 7, rw, Math.max(4, rw * .26)]; }
 
+  // Cinta que se enreda en la bolsa: le da la vuelta por delante y por detrás.
+  // Cada vez sale distinta (por dónde entra, cuántas vueltas, qué tan inclinada y a qué altura),
+  // pero siempre redondita, sin tapar el logo, los textos ni los botones.
+  function buildWrap(g, rnd) {
+    const B = g.bag, F = bagFrame(B), rw = g.rw, W = g.W, H = g.H;
+    const halves = Y => { const [a, b] = outlineAt(Y / B.bh + .5); return [(.5 - a) * B.bw, (b - .5) * B.bw]; };
+    const depth = p => { // qué tan adentro de la bolsa está un punto (negativo = afuera)
+      const [X, Y] = F.toL(p[0], p[1]), v = Y / B.bh + .5;
+      if (v < 0 || v > 1) return -Math.max(-v, v - 1) * B.bh;
+      const [a, b] = outlineAt(v), u = X / B.bw + .5;
+      return Math.min((u - a) * B.bw, (b - u) * B.bw, v * B.bh, (1 - v) * B.bh);
+    };
+    const logo = [.27 - rw * .5 / B.bw, .17 - rw * .5 / B.bh, .73 + rw * .5 / B.bw, .47 + rw * .5 / B.bh];
+    const pickIn = list => { const ok = list.filter(r => r && r[1] >= r[0]); const r = ok.length ? ok[Math.floor(rnd() * ok.length)] : list.find(Boolean); return r[0] + rnd() * Math.max(0, r[1] - r[0]); };
+    const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    let best = null, bestSc = Infinity;
+    for (let t = 0; t < 160 && bestSc > 0; t++) {
+      const r0 = rnd();
+      const pat = r0 < .4 ? 'B' : (r0 < .84 || !g.tall) ? 'F' : 'F2';
+      const n = pat === 'F2' ? 2 : 1, sig = pat === 'B' ? -1 : 1;
+      const ro = rw * (.55 + rnd() * .4), rM = B.bw * .47 + ro;
+      const eMin = Math.sqrt(.8 * rM * rw);
+      const sA = pat === 'B' ? rnd() * rw * .3 : rw * (.34 + rnd() * .3), s = sA * (rnd() < .5 ? 1 : -1);
+      const e = sA + eMin * (1 + rnd() * .4);
+      const kap = (rnd() - .5) * .44;
+      const d1 = pat === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3, d2 = pat === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3;
+      const p0 = Math.PI / 2 - d1, p1 = 2 * Math.PI * n + Math.PI / 2 + d2, pm = (p0 + p1) / 2;
+      const yC = (g.band[0] + (g.band[1] - g.band[0]) * (.15 + rnd() * .7) - .5) * B.bh;
+      const at = ph => {
+        const Y0 = yC + s * (ph - pm) + sig * e * Math.sin(ph), [hl, hr] = halves(Y0), c = Math.cos(ph);
+        const X = -((c > 0 ? hl : hr) + ro) * c;
+        return F.toS(X, Y0 + kap * X);
+      };
+      // La vuelta alrededor de la bolsa
+      const N = Math.ceil((p1 - p0) * rM / 6), sp = [], sf = [];
+      for (let k = 0; k <= N; k++) { const ph = p0 + (p1 - p0) * k / N; sp.push(at(ph)); sf.push(sig * Math.sin(ph) > 0); }
+      // Entra por la izquierda y sale por la derecha, siguiendo la misma dirección de la vuelta
+      const Lx = B.bw * .6 + rw * 1.5, tI = unit(sp[1], sp[0]), tO = unit(sp[N - 1], sp[N]);
+      const A0 = sp[0], E0 = [A0[0] + tI[0] * Lx, A0[1] + tI[1] * Lx];
+      const yIn = pickIn(g.inY), S1 = [E0[0] - Math.max(60, (E0[0] + 70) * (.35 + rnd() * .35)), yIn];
+      const lead = sampleCurve([[Math.min(-70, S1[0] - 90), yIn], S1, E0, A0], 7);
+      const A1 = sp[N], E1 = [A1[0] + tO[0] * Lx, A1[1] + tO[1] * Lx];
+      const yOut = pickIn(g.outY), S2 = [E1[0] + Math.max(60, (W + 70 - E1[0]) * (.35 + rnd() * .35)), yOut];
+      const tail = sampleCurve([A1, E1, S2, [Math.max(W + 70, S2[0] + 90), yOut]], 7);
+      const P = [...lead.slice(0, -1), ...sp, ...tail.slice(1)];
+      const front = [...lead.slice(0, -1).map(() => false), ...sf, ...tail.slice(1).map(() => false)];
+      const isSp = P.map((_, i) => i >= lead.length - 1 && i < lead.length - 1 + sp.length);
+      const D = P.map(depth);
+      if (pat !== 'B') { // la punta que llega y la que sale pasan por delante de la bolsa
+        for (let i = lead.length - 2; i >= 0 && D[i] > -rw * 1.2; i--) front[i] = true;
+        for (let i = lead.length - 1 + sp.length; i < P.length && D[i] > -rw * 1.2; i++) front[i] = true;
+      }
+      // Revisión: que no se cruce feo, que no tape nada, que no quede en punta
+      const vis = P.map((_, i) => front[i] || D[i] < rw * .55);
+      const S = cumLen(P);
+      let sc = 0;
+      for (let i = 0; i < P.length && sc < bestSc; i++) {
+        if (!vis[i]) continue;
+        const p = P[i];
+        if (p[0] > -20 && p[0] < W + 20 && (p[1] < rw || p[1] > H - rw * .8)) sc++;
+        if (g.avoid.some(r => r && inRect(p, r, rw * .6))) sc++;
+        if (front[i] && g.avoidFront.some(r => r && inRect(p, r, rw * .55))) sc++;
+        const [X, Y] = F.toL(p[0], p[1]), u = X / B.bw + .5, v = Y / B.bh + .5;
+        if (front[i] && D[i] > -rw * .5 && u > logo[0] && u < logo[2] && v > logo[1] && v < logo[3]) sc += 2;
+        if ((isSp[i] || front[i]) && D[i] > -rw * 1.5 && (v < g.band[0] - .02 || v > g.band[1] + .02)) sc++;
+        if (i > 1 && i < P.length - 2) {
+          const a = P[i - 2], b = P[i + 2], la = dist(a, p), lb = dist(p, b), lc = dist(a, b);
+          const ar = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (b[0] - a[0]) * (p[1] - a[1])) / 2;
+          if (ar > 1e-6 && la * lb * lc / (4 * ar) < rw * .62) sc++;
+        }
+      }
+      if (sc < bestSc) {
+        const cell = rw * 1.2, grid = new Map(), key = (x, y) => x * 100003 + y;
+        for (let i = 0; i < P.length; i += 2) if (vis[i]) {
+          const k = key(Math.floor(P[i][0] / cell), Math.floor(P[i][1] / cell));
+          (grid.get(k) || grid.set(k, []).get(k)).push(i);
+        }
+        for (let i = 0; i < P.length && sc < bestSc; i += 2) {
+          if (!vis[i]) continue;
+          const cx = Math.floor(P[i][0] / cell), cy = Math.floor(P[i][1] / cell);
+          let hit = false;
+          for (let ox = -1; ox <= 1 && !hit; ox++) for (let oy = -1; oy <= 1 && !hit; oy++) {
+            for (const j of grid.get(key(cx + ox, cy + oy)) || []) if (j > i && S[j] - S[i] >= rw * 3 && dist(P[i], P[j]) < rw * 1.15) { hit = true; break; }
+          }
+          if (hit) sc++;
+        }
+      }
+      if (sc < bestSc) { bestSc = sc; best = { P, front }; }
+    }
+    // Menos puntos para dibujar (la curva queda igual de suave y se mueve más liviana)
+    const P = [], front = [];
+    best.P.forEach((p, i) => {
+      const last = P[P.length - 1], f = best.front[i];
+      if (!last || i === best.P.length - 1 || f !== best.front[i - 1] || f !== best.front[i + 1] || dist(last, p) >= 11) { P.push(p); front.push(f); }
+    });
+    const PS = cumLen(P), PL = PS[PS.length - 1] || 1, fronts = [];
+    for (let i = 0; i < P.length; i++) if (front[i] && (i === 0 || !front[i - 1])) { let j = i; while (j + 1 < P.length && front[j + 1]) j++; fronts.push([PS[i] / PL, PS[j] / PL]); }
+    const poly = bagPoly(B);
+    const clip = `M-4000 -4000H${W + 4000}V${H + 4000}H-4000Z M${poly.map(p => `${f1(p[0])} ${f1(p[1])}`).join('L')}Z`;
+    return { d: toPath(P), fronts, clip, score: bestSc };
+  }
+
   // Portada
   function heroGeo() {
     const hero = $('.hero'), [W, H] = sizeOf(hero), B = heroBox;
     const portrait = W < 760 || H > W * 1.1, w = ribWidth(W, portrait), rw = w[1];
-    const t = $('.hero-title'), chars = $$('.hero-title .chars');
-    const tL = t.offsetLeft + Math.min(...chars.map(c => c.offsetLeft)), tR = t.offsetLeft + Math.max(...chars.map(c => c.offsetLeft + c.offsetWidth));
-    const tTop = t.offsetTop, tb = t.offsetTop + t.offsetHeight;
-    const cp = elRect($('.hero-copy'), hero), ct = cp[1], cr = cp[2];
-    const bag = [B.x0, B.y0, B.x1, B.y1], bh = B.y1 - B.y0, bc = (B.x0 + B.x1) / 2;
-    const avoid = [bag, [tL, tTop, tR, tb], cp, elRect($('.badge'), hero), elRect($('.hero-foot'), hero), [0, 0, W, 78]];
-    let guide;
-    if (portrait) {
-      const yM = B.y0 + bh * .5;
-      guide = [[-60, yM + bh * .12], [B.x0 * .5, yM + bh * .08], [bc, yM - bh * .02], [B.x1 + (W - B.x1) * .5, yM - bh * .12], [W + 60, yM - bh * .16]];
-    } else {
-      const clear = rw * 1.8, copyBelow = cr > B.x0 + 4;
-      const yL = Math.min((tb + ct) / 2, ct - clear);
-      const yB = copyBelow ? Math.min(B.y0 + bh * .3, ct - clear) : B.y0 + bh * .3;
-      const xa = Math.min(copyBelow ? B.x0 : cr, B.x0 - rw * 4) * .55;
-      const p2x = copyBelow ? B.x0 - rw * 1.5 : Math.max(B.x0 - rw * 1.2, cr + rw * 1.2);
-      const yE = Math.min(Math.max(yB + bh * .12, tb + rw * 2), H * .7);
-      guide = [[-60, yL], [xa, yL], [p2x, Math.min(yL + (yB - yL) * .8, ct - clear)], [bc, yB], [B.x1 + (W - B.x1) * .35, (yB + yE) / 2], [W + 80, yE]];
-    }
-    return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: portrait ? [1, 2] : [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * (portrait ? .07 : .14), portrait ? 46 : 120), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+    const T = B.title, cp = elRect($('.hero-copy'), hero), badge = elRect($('.badge'), hero), foot = elRect($('.hero-foot'), hero);
+    const avoid = [cp, badge, foot, [0, 0, W, 80]];
+    const below = T[3] + rw * 1.3;
+    const leftBottom = (cp && cp[2] > B.cx - B.bw ? cp[1] : H * .9) - rw * 1.6;
+    const rightTop = Math.max(below, badge && badge[3] < B.cy ? badge[3] + rw * 1.2 : 0);
+    const rightBottom = (foot ? foot[1] : badge && badge[1] > B.cy ? badge[1] : cp ? cp[1] : H * .9) - rw * 1.6;
+    return { W, H, w, rw, bag: B, band: [.47, .975], avoid, avoidFront: [T], inY: [[below, leftBottom]], outY: [[rightTop, rightBottom]], tall: B.bh * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
   // Cada sabor
   function slideGeo(slide) {
     const [W, H] = sizeOf(slide), portrait = W < 900, w = ribWidth(W, portrait), rw = w[1];
-    const h = slideBox.h, bw = h * RATIO, B = [W / 2 - bw / 2, slideBox.top, W / 2 + bw / 2, slideBox.top + h], bc = W / 2;
+    const h = slideBox.h, img = $('.slide-bag img', slide);
+    const ang = (parseFloat(img.style.getPropertyValue('--rot')) || 0) * Math.PI / 180;
+    const bag = { cx: W / 2, cy: slideBox.top + h / 2, bw: h * RATIO, bh: h, ang };
     const word = $('.slide-word', slide), chars = $('.chars', word);
     const wr = [word.offsetLeft + chars.offsetLeft, word.offsetTop, word.offsetLeft + chars.offsetLeft + chars.offsetWidth, word.offsetTop + word.offsetHeight];
     // Medidas reales en pantalla (incluye el centrado de los botones de tamaño)
@@ -582,20 +773,12 @@
     const box = el => { if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(); return [r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]; };
     const info = box($('.slide-info', slide)), buy = box($('.slide-buy', slide)), num = box($('.slide-num', slide));
     const dots = [W / 2 - 260, H - 70, W / 2 + 260, H];
-    const avoid = [B, wr, info, buy, num, dots, [0, 0, W, 78], [W - 230, H - 100, W, H]];
-    let guide;
-    if (portrait) {
-      const yM = B[1] + h * .5;
-      guide = [[-60, yM + h * .1], [B[0] * .5, yM + h * .07], [bc, yM - h * .02], [B[2] + (W - B[2]) * .5, yM - h * .1], [W + 60, yM - h * .14]];
-    } else {
-      const wb = wr[3], it = info ? info[1] : H * .7;
-      const yL = Math.min(Math.max((wb + it) / 2, wb + rw), it - rw * 1.8);
-      const yB = B[1] + h * .3;
-      const yE = buy && buy[1] - wb > rw * 2.6 ? (wb + buy[1]) / 2 : wr[1] + (wr[3] - wr[1]) * .55;
-      const bl = buy ? buy[0] : W;
-      guide = [[-60, yL], [B[0] * .45, yL], [B[0] - rw, yL + (yB - yL) * .7], [bc, yB], [(B[2] + bl) / 2, Math.min(yB, (yB + yE) / 2)], [bl - rw, Math.min(yE + rw, buy ? buy[1] - rw * 1.2 : yE)], [W + 80, yE]];
-    }
-    return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * (portrait ? .06 : .13), portrait ? 40 : 110), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+    const avoid = [info, buy, num, dots, [0, 0, W, 80], [W - 230, H - 100, W, H]];
+    const below = wr[3] + rw * 1.3;
+    const inY = [[below, (info ? info[1] : H * .8) - rw * 1.6]];
+    const outY = portrait || !buy ? [[below, (info ? info[1] : buy ? buy[1] : H * .8) - rw * 1.6]]
+      : [[below, buy[1] - rw * 1.6], [buy[3] + rw * 1.6, H - 110]];
+    return { W, H, w, rw, bag, band: [.47, .975], avoid, avoidFront: [wr], inY, outY, tall: h * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
   // Cierre: baja hasta el centro, donde cae la gota
@@ -607,13 +790,15 @@
   }
 
   // Cinta viva: se dibuja, se mece y se rehace al cambiar el tamaño (con los mismos rizos al azar)
+  let ribUid = 0;
   function makeDynRibbon(back, front, geo) {
-    const svg = () => `<svg class="rib-d" preserveAspectRatio="none"><path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></svg>`;
-    back.innerHTML = svg(); if (front) front.innerHTML = svg();
-    const bp = $$('path', back), fp = front ? $$('path', front) : [], all = [...bp, ...fp];
+    const uid = 'ribclip' + (++ribUid);
+    const svg = clip => `<svg class="rib-d" preserveAspectRatio="none">${clip ? `<defs><clipPath id="${uid}" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${uid})">` : '<g>'}<path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></g></svg>`;
+    back.innerHTML = svg(true); if (front) front.innerHTML = svg(false);
+    const bp = $$('g > path', back), fp = front ? $$('g > path', front) : [], all = [...bp, ...fp], clipEl = $('clipPath path', back);
     const seed = Math.floor(Math.random() * 1e9);
     const st = { p: 0 };
-    let G = null, R = null, tpl = [], base = [];
+    let G = null, R = null, tpl = [], base = [], wts = [], lastKey = '';
     const render = () => {
       if (!R) return;
       const p = st.p;
@@ -633,23 +818,34 @@
     };
     const rebuild = () => {
       G = geo();
-      R = buildRibbon(G, rng(seed));
+      const key = JSON.stringify(G, (k, v) => typeof v === 'number' ? Math.round(v) : v);
+      if (key !== lastKey || !R) { R = G.bag ? buildWrap(G, rng(seed)) : buildRibbon(G, rng(seed)); lastKey = key; }
       [back, front].forEach(wr => wr && $('svg', wr).setAttribute('viewBox', `0 0 ${G.W} ${G.H}`));
       [bp, fp].forEach(set => set.forEach((el, i) => { el.setAttribute('d', R.d); el.setAttribute('stroke-width', G.w[i]); }));
+      clipEl.setAttribute('d', R.clip || 'M-4000 -4000H9000V9000H-4000Z');
+      back.dataset.fit = R.score == null ? '' : R.score;
       tpl = R.d.split(NUM); base = R.d.match(NUM).map(Number);
+      // Cerca de la bolsa la cinta casi no se mece, para que no se despegue
+      wts = [];
+      for (let i = 0; i < base.length; i += 2) {
+        if (!G.bag) { wts.push(1); continue; }
+        const dx = (base[i] - G.bag.cx) / (G.bag.bw * .8), dy = (base[i + 1] - G.bag.cy) / (G.bag.bh * .62);
+        wts.push(1 - .92 * Math.exp(-(dx * dx + dy * dy)));
+      }
       render();
     };
     const shape = time => {
       if (!R) return;
       const k = Math.PI * 2 / G.lambda, ph = time * 1.1;
       let d = tpl[0];
-      for (let i = 0; i < base.length; i += 2) d += f1(base[i]) + tpl[i + 1] + f1(base[i + 1] + Math.sin(base[i] * k + ph) * G.amp) + tpl[i + 2];
+      for (let i = 0; i < base.length; i += 2) d += f1(base[i]) + tpl[i + 1] + f1(base[i + 1] + Math.sin(base[i] * k + ph) * G.amp * wts[i >> 1]) + tpl[i + 2];
       all.forEach(el => el.setAttribute('d', d));
     };
     rebuild();
-    return { st, render, shape, rebuild, live: false, tw: null, phase: Math.random() * 6,
-      draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
-      reset() { if (this.tw) this.tw.kill(); this.tw = null; st.p = 0; render(); },
+    return { st, render, shape, rebuild, live: false, tw: null, dir: 0, phase: Math.random() * 6, get score() { return R && R.score; },
+      draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.dir = 1; this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
+      undraw(dur = .45) { if (this.tw) this.tw.kill(); this.dir = -1; this.tw = gsap.to(st, { p: 0, duration: dur * st.p + .05, ease: 'power2.in', onUpdate: render }); },
+      reset() { if (this.tw) this.tw.kill(); this.tw = null; this.dir = 0; st.p = 0; render(); },
       full() { if (this.tw) this.tw.kill(); st.p = 1; render(); }
     };
   }
@@ -703,13 +899,14 @@
 
   /* Ajusta las palabras gigantes al ancho de la pantalla */
   function fitAll() {
+    $$('.ch-gap').forEach(g => g.style.setProperty('--gap', '0px'));
+    $$('.hero-title .chars').forEach(c => { c.style.translate = ''; });
     const groups = {};
-    $$('.fit').forEach(el => {
-      const box = el.closest('[data-fit-box]') || el.parentElement;
-      const avail = (box.clientWidth || window.innerWidth) * parseFloat(el.dataset.fit || .9);
-      el.style.setProperty('--fs', '100px');
-      const m = el.querySelector('.chars') || el;
-      const w = m.offsetWidth || 1;
+    // Primero todo a 100px, luego se mide todo junto y al final se escribe (así el navegador no recalcula a cada rato)
+    const items = $$('.fit').map(el => ({ el, box: el.closest('[data-fit-box]') || el.parentElement, m: el.querySelector('.chars') || el }));
+    items.forEach(it => it.el.style.setProperty('--fs', '100px'));
+    items.forEach(it => { it.avail = (it.box.clientWidth || window.innerWidth) * parseFloat(it.el.dataset.fit || .9); it.w = it.m.offsetWidth || 1; });
+    items.forEach(({ el, avail, w }) => {
       let fs = 100 * avail / w;
       const maxh = parseFloat(el.dataset.maxh || 0);
       if (maxh) fs = Math.min(fs, window.innerHeight * maxh);
@@ -737,7 +934,7 @@
         <div class="pat" data-pattern="${21 + i * 11}"></div>
         <div class="slide-shade"></div>
         <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
-        <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".3"><span class="chars">${esc(g.word)}</span></span></h2>
+        <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".24"><span class="chars">${esc(g.word)}</span></span></h2>
         <div class="rib-wrap" data-ribbon="slide"></div>
         <div class="slide-bag"><div class="bag-in"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div></div>
         <div class="rib-wrap rib-front" data-ribbon-front></div>
@@ -1013,7 +1210,9 @@
     if (count) $('.fab').classList.add('is-shown');
   }
 
+  let cartFrom = null;
   function openCart() {
+    cartFrom = document.activeElement;
     $('#cart-veil').hidden = false; $('#cart').hidden = false;
     document.body.classList.add('no-scroll');
     if (lenis) lenis.stop();
@@ -1024,7 +1223,10 @@
     setTimeout(() => $('#cart-close').focus(), 60);
   }
   function closeCart() {
-    const done = () => { $('#cart-veil').hidden = true; $('#cart').hidden = true; document.body.classList.remove('no-scroll'); if (lenis) lenis.start(); };
+    const done = () => {
+      $('#cart-veil').hidden = true; $('#cart').hidden = true; document.body.classList.remove('no-scroll'); if (lenis) lenis.start();
+      if (cartFrom && document.contains(cartFrom) && cartFrom.offsetParent) cartFrom.focus({ preventScroll: true });
+    };
     if (motion) {
       gsap.to('#cart', { xPercent: 100, duration: .35, ease: 'power2.in', onComplete: done });
       gsap.to('#cart-veil', { opacity: 0, duration: .3 });
@@ -1036,7 +1238,18 @@
     });
     $('#cart-close').addEventListener('click', closeCart);
     $('#cart-veil').addEventListener('click', closeCart);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#cart').hidden) closeCart(); });
+    document.addEventListener('keydown', e => {
+      if ($('#cart').hidden) return;
+      if (e.key === 'Escape') closeCart();
+      // Con el pedido abierto, el tabulador da vueltas solo dentro del pedido
+      if (e.key === 'Tab') {
+        const f = $$('#cart a[href], #cart button, #cart textarea').filter(el => !el.disabled && el.offsetParent && el.getAttribute('aria-disabled') !== 'true');
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      }
+    });
     $('#cart-list').addEventListener('click', e => {
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), del = e.target.closest('[data-del]');
       if (inc) cart[+inc.dataset.inc].q++;
@@ -1121,6 +1334,7 @@
       if (open && motion) gsap.from('#menu-movil a', { y: 40, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out' });
     };
     burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); burger.focus(); } });
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href^="#"]');
       if (!a) return;
@@ -1268,7 +1482,7 @@
     const tl = gsap.timeline();
     tl.from('.hero-kicker', { y: 20, opacity: 0, duration: .5 })
       .from('.hero .ch', { yPercent: 115, rotation: 8, duration: .9, stagger: .035, ease: 'expo.out' }, 0)
-      .from('.hero-bag-in', { y: 40, opacity: 0, duration: 1, ease: 'power3.out' }, .2)
+      .from('.hero-bag-in', { y: 40, rotation: -10, opacity: 0, duration: 1, ease: 'power3.out' }, .2)
       .add(() => ribs.hero.draw(2.2), .35)
       .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
       .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
@@ -1284,11 +1498,13 @@
     }
 
     // Portada: al bajar, la bolsa cae y el título sube
-    gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } })
+    // (la cinta baja junto con la bolsa para que siga enredada)
+    gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6, invalidateOnRefresh: true } })
       .to('.hero-title', { yPercent: -45, ease: 'none' }, 0)
-      .to('.hero-bag-in', { yPercent: 12, scale: 1.04, ease: 'none' }, 0)
+      .to('.hero-bag-in', { yPercent: 12, ease: 'none' }, 0)
+      .to('.hero .rib-wrap', { y: () => heroBox.bh * .12, ease: 'none' }, 0)
       .to('.hero .pat', { yPercent: 12, ease: 'none' }, 0)
-      .to('.hero-copy, .hero-foot, .badge', { opacity: 0, y: -40, ease: 'none' }, 0);
+      .to('.hero-copy, .hero-foot, .badge', { opacity: 0, y: -40, ease: 'none', duration: .25 }, .25);
     $$('.hero .fl').forEach(f => gsap.to(f, { y: () => -window.innerHeight * .5 * (+f.dataset.depth), ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } }));
 
     // Gomitas que siguen el mouse
@@ -1304,11 +1520,14 @@
     const tapes = $$('[data-tape]').map(el => ({ el, dir: +el.dataset.tape, x: 0 }));
     let vel = 0;
     ScrollTrigger.create({ onUpdate: s => { vel = s.getVelocity(); } });
+    const measureTapes = () => tapes.forEach(t => { t.half = t.el.scrollWidth / 2 || 1; });
+    measureTapes();
+    ScrollTrigger.addEventListener('refresh', measureTapes);
     gsap.ticker.add(() => {
       const boost = Math.min(Math.abs(vel) / 400, 6);
       vel *= .92;
       tapes.forEach(t => {
-        const half = t.el.scrollWidth / 2 || 1;
+        const half = t.half;
         t.x -= (1.1 + boost) * t.dir;
         if (t.x <= -half) t.x += half;
         if (t.x > 0) t.x -= half;
@@ -1335,7 +1554,10 @@
     ScrollTrigger.create({ trigger: '.hero', start: 'top bottom', end: 'bottom top', onToggle: s => { ribs.hero.live = s.isActive; } });
     ScrollTrigger.create({ trigger: '.final', start: 'top bottom', end: 'bottom top', onToggle: s => { if (!s.isActive) ribs.final.live = false; else if (ribs.final.st.p > 0) ribs.final.live = true; } });
     ribs.hero.live = true;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    let tick = 0;
     gsap.ticker.add(time => {
+      if (coarse && (tick++ & 1)) return; // en celular basta con la mitad de cuadros
       [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => {
         if (!rb || !rb.live) return;
         rb.shape(time + rb.phase);
@@ -1514,15 +1736,17 @@
       slides.forEach((s, i) => { s.classList.toggle('is-active', i === k); s.inert = i !== k; });
       dots.forEach((d, i) => d.setAttribute('aria-current', i === k));
     };
-    // La cinta de cada sabor se dibuja sola, con calma, cuando ese sabor queda al frente;
-    // y se borra solo cuando ya no se ve, para volver a dibujarse al regresar.
+    // La cinta de cada sabor se enreda sola en la bolsa cuando la bolsa ya llegó a su puesto,
+    // y se desenreda rápido apenas la bolsa empieza a irse.
     const syncRibbons = () => {
       const t = lastT;
       ribs.slides.forEach((rb, j) => {
-        const hidden = (j > 0 && t < T(j) - 1) || (j < N - 1 && t > T(j + 1) - .1) || (j === 0 && !inView);
-        rb.live = !hidden && j === cur && inView;
-        if (hidden) { if (rb.st.p > 0) rb.reset(); }
-        else if (j === cur && inView && rb.st.p < 1 && !(rb.tw && rb.tw.isActive())) rb.draw(1.9);
+        const covered = (j > 0 && t < T(j) - 1) || (j < N - 1 && t > T(j + 1) - .1);
+        const show = inView && j === cur && (j === 0 || t >= T(j) - .12) && (j === N - 1 || t <= T(j + 1) - 1);
+        if (covered) { if (rb.st.p > 0) rb.reset(); rb.live = false; return; }
+        if (show) { if (rb.st.p < 1 && !(rb.tw && rb.tw.isActive() && rb.dir === 1)) rb.draw(1.9); }
+        else if (rb.st.p > 0 && !(rb.tw && rb.tw.isActive() && rb.dir === -1)) rb.undraw(.45);
+        rb.live = rb.st.p > 0 || show;
       });
     };
     slides.forEach((s, i) => { s.inert = i !== 0; });
@@ -1552,7 +1776,9 @@
 
   function dulces() {
     const track = $('#dulces-track');
-    const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+    let dd = null;
+    ScrollTrigger.addEventListener('refreshInit', () => { dd = null; });
+    const dist = () => (dd === null ? (dd = Math.max(0, track.scrollWidth - window.innerWidth)) : dd);
     const tl = gsap.timeline({ defaults: { ease: 'none' } });
     tl.to(track, { x: () => -dist() }, 0).to('.dulces-bg', { xPercent: -35 }, 0);
     ScrollTrigger.create({ trigger: '#dulces', start: 'top top', end: () => '+=' + (dist() + window.innerHeight * .3), pin: '.dulces-pin', scrub: .6, animation: tl, anticipatePin: 1, invalidateOnRefresh: true });
@@ -1638,6 +1864,7 @@
   $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
   const ribs = { hero: null, slides: [], final: null };
   splitChars();
+  { const cc = $$('.hero-title .fit')[1].querySelectorAll('.ch'); if (cc[4]) cc[4].insertAdjacentHTML('afterend', '<span class="ch-gap" aria-hidden="true"></span>'); }
   fitAll();
   layout();
   $$('[data-ribbon]').forEach(el => {
@@ -1675,7 +1902,19 @@
   }
 
   // Recalcula tamaños cuando cargan las letras y las fotos, o al girar el celular
-  const refresh = () => { fitAll(); layout(); [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.rebuild()); if (motion) ScrollTrigger.refresh(); };
+  const sig = () => `${window.innerWidth}x${window.innerHeight}|${document.fonts ? document.fonts.status : ''}`;
+  let lastSig = sig();
+  const doRefresh = () => {
+    const now = sig();
+    if (now === lastSig && doRefresh.done) return;
+    lastSig = now; doRefresh.done = true;
+    fitAll(); layout(); [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.rebuild());
+    // Si la página aún no termina de cargar, ScrollTrigger se recalcula solo al final (no hace falta dos veces)
+    if (motion && document.readyState === 'complete') ScrollTrigger.refresh();
+  };
+  doRefresh.done = document.fonts ? document.fonts.status === 'loaded' : true;
+  let refT;
+  const refresh = () => { clearTimeout(refT); refT = setTimeout(doRefresh, 40); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
   window.addEventListener('load', refresh);
   let rw = window.innerWidth;
