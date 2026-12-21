@@ -380,43 +380,77 @@
   }
 
   /* Cintas que se dibujan (paisaje y retrato) */
+  // f: tramo de la cinta que pasa POR DELANTE de la bolsa (de 0 a 1 a lo largo de la cinta)
   const RIB = {
     hero: {
-      l: 'M-80 400C160 360 320 250 560 300C760 342 1040 320 1110 440C1180 560 1000 720 800 710C600 700 520 580 640 490C760 400 1060 430 1240 340C1400 260 1500 170 1700 150',
-      lf: [540, 590, 620, 260],
-      p: 'M-40 640C80 560 40 400 200 370C360 340 560 420 520 560C480 700 260 720 180 640C100 560 260 470 400 500C540 530 600 300 660 200',
-      pf: [90, 590, 440, 220],
-      w: [36, 26, 7], pw: [26, 18, 5]
+      l: { d: 'M-80 380C200 330 420 420 640 470C800 506 900 440 1010 480C1120 520 1100 700 960 760C840 810 680 800 620 740C560 680 520 860 600 980', vb: [1600, 900], w: [36, 26, 7], f: [.58, .88] },
+      p: { d: 'M-40 400C80 360 150 330 230 350C330 376 430 330 470 410C510 500 490 620 410 660C330 700 210 700 170 650C130 600 40 680 -40 740', vb: [600, 1000], w: [26, 18, 5], f: [.47, .85] }
     },
     slide: {
-      l: 'M-80 290C200 250 360 520 600 560C760 586 700 770 860 750C1040 726 1090 560 980 470C880 390 760 470 820 560C900 680 1200 640 1340 520C1460 420 1520 330 1700 300',
-      lf: [600, 600, 560, 260],
-      p: 'M-40 300C120 280 100 520 220 560C330 596 260 760 380 740C500 720 540 560 440 520C360 488 300 560 340 620C390 700 560 660 660 560',
-      pf: [150, 560, 420, 260],
-      w: [40, 29, 8], pw: [28, 20, 6]
+      l: { d: 'M-80 470C160 450 380 330 600 360C760 382 900 330 1010 410C1110 482 1090 640 960 690C840 735 660 730 600 690C540 660 470 820 540 960', vb: [1600, 900], w: [40, 29, 8], f: [.58, .88] },
+      p: { d: 'M-40 380C80 340 160 290 250 310C350 330 430 290 470 360C510 440 490 550 410 590C330 630 210 630 170 580C130 530 40 610 -40 670', vb: [600, 1000], w: [28, 20, 6], f: [.47, .84] }
     },
     final: {
-      l: 'M-80 90C220 10 420 250 650 210C820 180 880 60 1010 80C1140 100 1120 250 960 260C860 266 800 320 800 400',
-      p: 'M-40 80C120 0 240 200 380 160C500 126 560 240 460 300C380 348 300 380 300 470',
-      lvb: [1600, 520], pvb: [600, 640],
-      w: [40, 29, 8], pw: [28, 20, 6]
+      l: { d: 'M-80 90C220 10 420 250 650 210C820 180 880 60 1010 80C1140 100 1120 250 960 260C860 266 800 320 800 400', vb: [1600, 520], w: [40, 29, 8] },
+      p: { d: 'M-40 80C120 0 240 200 380 160C500 126 560 240 460 300C380 348 300 380 300 470', vb: [600, 640], w: [28, 20, 6] }
     }
   };
-  function makeRibbon(el, key, flip, front, uid) {
+  const NUM = /-?\d+\.?\d*/g;
+  const portraitMQ = window.matchMedia('(orientation: portrait)');
+
+  // Crea la cinta: una copia detrás de la bolsa y otra delante solo en el tramo que la cruza.
+  // Así no hay cortes rectos: los extremos del tramo de adelante quedan encima de la misma cinta.
+  function makeRibbon(back, front, key) {
     const R = RIB[key];
-    const one = (d, vb, w, rect, cls) => {
-      const clipId = `rc-${uid}-${cls}`;
-      const clip = front && rect ? `<clipPath id="${clipId}"><rect x="${rect[0]}" y="${rect[1]}" width="${rect[2]}" height="${rect[3]}"/></clipPath>` : '';
-      const tr = flip ? `transform="translate(${vb[0]} 0) scale(-1 1)"` : '';
-      return `<svg class="${cls}" viewBox="0 0 ${vb[0]} ${vb[1]}" preserveAspectRatio="xMidYMid slice">${clip}
-        <g ${front && rect ? `clip-path="url(#${clipId})"` : ''}><g ${tr}>
-          <path class="rib-o" d="${d}" stroke-width="${w[0]}" pathLength="1"/>
-          <path class="rib-c" d="${d}" stroke-width="${w[1]}" pathLength="1"/>
-          <path class="rib-h" d="${d}" stroke-width="${w[2]}" pathLength="1"/>
-        </g></g></svg>`;
+    const orient = {};
+    const svgFor = (o, cls) => `<svg class="${cls}" viewBox="0 0 ${o.vb[0]} ${o.vb[1]}" preserveAspectRatio="xMidYMid slice">
+        <path class="rib-o" d="${o.d}" stroke-width="${o.w[0]}" pathLength="1"/>
+        <path class="rib-c" d="${o.d}" stroke-width="${o.w[1]}" pathLength="1"/>
+        <path class="rib-h" d="${o.d}" stroke-width="${o.w[2]}" pathLength="1"/></svg>`;
+    back.innerHTML = svgFor(R.l, 'rib-l') + svgFor(R.p, 'rib-p');
+    if (front) front.innerHTML = svgFor(R.l, 'rib-l') + svgFor(R.p, 'rib-p');
+    ['l', 'p'].forEach(k => {
+      const o = R[k], sel = `.rib-${k} path`;
+      const base = o.d.match(NUM).map(Number);
+      // Versión ondulada para que la cinta "respire"
+      const wave = base.map((v, i) => i < 2 || i >= base.length - 2 ? v : v + (i % 2 ? Math.sin(i * .9) * 16 : Math.cos(i * .7) * 10) * (o.vb[0] < 1000 ? .6 : 1));
+      orient[k] = {
+        tpl: o.d.split(NUM), base, wave,
+        back: $$(sel, back), front: front ? $$(sel, front) : [], f: o.f
+      };
+    });
+    const st = { p: 0 };
+    const render = () => {
+      ['l', 'p'].forEach(k => {
+        const O = orient[k], p = st.p;
+        O.back.forEach(el => { el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden'; });
+        if (O.f) {
+          const done = p >= O.f[1] - .001;
+          O.front.forEach(el => {
+            // El borde oscuro de la copia de adelante empieza y termina un poquito adentro,
+            // así la unión con la cinta de atrás no deja ninguna rayita
+            const e = el.classList.contains('rib-o') ? .005 : 0;
+            const a = O.f[0] + e, len = Math.min(O.f[1] - (done ? e : 0), p) - a;
+            el.style.strokeDasharray = `${Math.max(len, 0)} 3`;
+            el.style.strokeDashoffset = `${-a}`;
+            el.style.visibility = len > .002 ? 'visible' : 'hidden';
+            el.style.strokeLinecap = done ? 'butt' : 'round';
+          });
+        }
+      });
     };
-    if (front && !R.lf) { el.remove(); return; }
-    el.innerHTML = one(R.l, R.lvb || [1600, 900], R.w, R.lf, 'rib-l') + one(R.p, R.pvb || [600, 1000], R.pw, R.pf, 'rib-p');
+    const shape = t => {
+      const O = orient[portraitMQ.matches ? 'p' : 'l'];
+      let d = O.tpl[0];
+      for (let i = 0; i < O.base.length; i++) d += (O.base[i] + (O.wave[i] - O.base[i]) * t).toFixed(1) + O.tpl[i + 1];
+      [...O.back, ...O.front].forEach(el => el.setAttribute('d', d));
+    };
+    render();
+    return { st, render, shape, live: false, tw: null, phase: Math.random() * 6,
+      draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
+      reset() { if (this.tw) this.tw.kill(); this.tw = null; st.p = 0; render(); },
+      full() { if (this.tw) this.tw.kill(); st.p = 1; render(); }
+    };
   }
 
   /* Gotas de chamoy entre secciones */
@@ -503,9 +537,9 @@
         <div class="slide-shade"></div>
         <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
         <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".3"><span class="chars">${esc(g.word)}</span></span></h2>
-        <div class="rib-wrap" data-ribbon="slide" data-flip="${i % 2}"></div>
+        <div class="rib-wrap" data-ribbon="slide"></div>
         <div class="slide-bag"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div>
-        <div class="rib-wrap rib-front" data-ribbon="slide" data-flip="${i % 2}" data-front></div>
+        <div class="rib-wrap rib-front" data-ribbon-front></div>
         <div class="floaters" data-floaters="${g.key}"></div>
         <div class="slide-info">
           <p class="kicker"><span></span>${esc(g.n)}</p>
@@ -1009,7 +1043,6 @@
   /* ---------------------------------------------------------------------
      ANIMACIONES
      --------------------------------------------------------------------- */
-  function drawRibbon(wrap) { return $$('.rib-o, .rib-c, .rib-h', wrap); }
 
   function intro(onDone) {
     const L = $('#loader');
@@ -1033,8 +1066,7 @@
     tl.from('.hero-kicker', { y: 20, opacity: 0, duration: .5 })
       .from('.hero .ch', { yPercent: 115, rotation: 8, duration: .9, stagger: .035, ease: 'expo.out' }, 0)
       .from('.hero-bag', { yPercent: -60, rotation: -40, scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .55)' }, .2)
-      .fromTo(drawRibbon($('.hero .rib-wrap')), { strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, .3)
-      .fromTo(drawRibbon($('.hero .rib-front')), { strokeDashoffset: 1, strokeDasharray: '1 1' }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, .3)
+      .add(() => ribs.hero.draw(2.2), .35)
       .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
       .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
   }
@@ -1094,6 +1126,17 @@
     $$('.nav-links a').forEach(a => {
       const sec = $(a.getAttribute('href'));
       if (sec) ScrollTrigger.create({ trigger: sec, start: 'top 50%', end: 'bottom 50%', onToggle: s => a.classList.toggle('is-on', s.isActive) });
+    });
+
+    // Las cintas se mecen suavecito mientras están en pantalla
+    ScrollTrigger.create({ trigger: '.hero', start: 'top bottom', end: 'bottom top', onToggle: s => { ribs.hero.live = s.isActive; } });
+    ScrollTrigger.create({ trigger: '.final', start: 'top bottom', end: 'bottom top', onToggle: s => { if (!s.isActive) ribs.final.live = false; else if (ribs.final.st.p > 0) ribs.final.live = true; } });
+    ribs.hero.live = true;
+    gsap.ticker.add(time => {
+      [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => {
+        if (!rb || !rb.live) return;
+        rb.shape((Math.sin(time * .8 + rb.phase) + 1) / 2);
+      });
     });
 
     processScene();
@@ -1249,7 +1292,6 @@
     const T = i => i * 2;
     const total = T(N - 1) + 1.2;
     const tl = gsap.timeline({ defaults: { ease: 'none' } });
-    tl.fromTo(drawRibbon(slides[0]), { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .9 }, 0);
     slides.forEach((s, i) => {
       gsap.set(s, { clipPath: i === 0 ? 'circle(150% at 50% 60%)' : 'circle(0% at 50% 60%)' });
       if (i === 0) return;
@@ -1259,26 +1301,41 @@
         .from($$('.ch', s), { yPercent: 115, duration: .5, stagger: .03, ease: 'power3.out' }, a + .3)
         .from($('.slide-bag', s), { yPercent: 70, rotation: -30, scale: .6, duration: .7, ease: 'back.out(1.4)' }, a + .2)
         .from($$('.fl', s), { scale: 0, duration: .4, stagger: .04, ease: 'back.out(2)' }, a + .45)
-        .from([...$$('.slide-info > *', s), ...$$('.slide-buy > *', s), $('.slide-num', s)], { y: 30, opacity: 0, duration: .4, stagger: .03 }, a + .5)
-        .fromTo(drawRibbon(s), { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .9 }, a + .7);
+        .from([...$$('.slide-info > *', s), ...$$('.slide-buy > *', s), $('.slide-num', s)], { y: 30, opacity: 0, duration: .4, stagger: .03 }, a + .5);
     });
     tl.to({}, { duration: Math.max(0, total - tl.duration()) });
 
-    let cur = 0;
+    let cur = 0, inView = false, lastT = 0;
     const setActive = k => {
       if (k === cur) return; cur = k;
       slides.forEach((s, i) => { s.classList.toggle('is-active', i === k); s.inert = i !== k; });
       dots.forEach((d, i) => d.setAttribute('aria-current', i === k));
+    };
+    // La cinta de cada sabor se dibuja sola, con calma, cuando ese sabor queda al frente;
+    // y se borra solo cuando ya no se ve, para volver a dibujarse al regresar.
+    const syncRibbons = () => {
+      const t = lastT;
+      ribs.slides.forEach((rb, j) => {
+        const hidden = (j > 0 && t < T(j) - 1) || (j < N - 1 && t > T(j + 1) - .1) || (j === 0 && !inView);
+        rb.live = !hidden && j === cur && inView;
+        if (hidden) { if (rb.st.p > 0) rb.reset(); }
+        else if (j === cur && inView && rb.st.p < 1 && !(rb.tw && rb.tw.isActive())) rb.draw(1.9);
+      });
     };
     slides.forEach((s, i) => { s.inert = i !== 0; });
     showST = ScrollTrigger.create({
       trigger: '#gomitas', start: 'top top', end: () => '+=' + window.innerHeight * N * 1.1,
       pin: true, scrub: .7, animation: tl, anticipatePin: 1,
       onUpdate: s => {
-        const t = s.progress * tl.duration();
+        const t = lastT = s.progress * tl.duration();
         let k = 0; for (let i = 1; i < N; i++) if (t >= T(i) - .45) k = i;
         setActive(k);
+        syncRibbons();
       }
+    });
+    ScrollTrigger.create({
+      trigger: '#gomitas', start: 'top 45%', end: () => showST.end + window.innerHeight * .6,
+      onToggle: s => { inView = s.isActive; syncRibbons(); }
     });
     $('#show-dots').addEventListener('click', e => {
       const b = e.target.closest('[data-dot]'); if (!b) return;
@@ -1328,8 +1385,7 @@
 
   function finalScene() {
     const wrap = $('.final .rib-wrap');
-    const parts = drawRibbon(wrap);
-    gsap.set(parts, { strokeDasharray: '1 1', strokeDashoffset: 1 });
+    const rb = ribs.final;
     const drop = document.createElement('div');
     drop.className = 'final-drop';
     drop.innerHTML = '<svg viewBox="0 0 60 80"><use href="#drop"/></svg>';
@@ -1346,7 +1402,8 @@
     let dropped = false;
     ScrollTrigger.create({
       trigger: '.final', start: 'top 75%', end: 'top 5%', scrub: .6,
-      animation: gsap.to(parts, { strokeDashoffset: 0, ease: 'none' }),
+      animation: gsap.to(rb.st, { p: 1, ease: 'none', onUpdate: rb.render }),
+      onToggle: s => { rb.live = s.isActive || s.progress >= 1; },
       onUpdate: s => {
         if (s.progress > .98 && !dropped) {
           dropped = true; placeDrop();
@@ -1376,8 +1433,14 @@
 
   $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
   $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
-  let uid = 0;
-  $$('[data-ribbon]').forEach(el => makeRibbon(el, el.dataset.ribbon, el.dataset.flip === '1', el.hasAttribute('data-front'), uid++));
+  const ribs = { hero: null, slides: [], final: null };
+  $$('[data-ribbon]').forEach(el => {
+    const front = el.parentElement.querySelector(':scope > [data-ribbon-front]');
+    const rb = makeRibbon(el, front, el.dataset.ribbon);
+    if (el.dataset.ribbon === 'hero') ribs.hero = rb;
+    else if (el.dataset.ribbon === 'final') ribs.final = rb;
+    else ribs.slides.push(rb);
+  });
   $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
   $$('.papel').forEach(makePapel);
   $$('[data-tape]').forEach(el => {
@@ -1402,6 +1465,7 @@
     animate();
   } else {
     $('#loader').remove();
+    [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.full());
   }
 
   // Recalcula tamaños cuando cargan las letras y las fotos, o al girar el celular

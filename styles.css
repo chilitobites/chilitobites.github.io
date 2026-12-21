@@ -125,6 +125,9 @@ body.no-scroll { overflow: hidden; }
 .rib-o { fill: none; stroke: var(--rib-o, #3a0f0a); stroke-linecap: round; stroke-linejoin: round; }
 .rib-c { fill: none; stroke: var(--rib, #fff1d6); stroke-linecap: round; stroke-linejoin: round; }
 .rib-h { fill: none; stroke: #fff; stroke-opacity: .55; stroke-linecap: round; stroke-linejoin: round; }
+@supports (color: color-mix(in srgb, red, blue)) {
+  .rib-h { stroke: color-mix(in srgb, #fff 55%, var(--rib, #fff1d6)); stroke-opacity: 1; }
+}
 
 /* Bordes con gotas de chamoy */
 .drip-top { position: absolute; left: 0; right: 0; top: -1px; height: 90px; pointer-events: none; z-index: 3; }
