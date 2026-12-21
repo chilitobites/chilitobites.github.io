@@ -1331,7 +1331,7 @@
       menu.hidden = !open;
       document.body.classList.toggle('no-scroll', open);
       if (lenis) open ? lenis.stop() : lenis.start();
-      if (open && motion) gsap.from('#menu-movil a', { y: 40, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out' });
+      if (open && motion) gsap.from('#menu-movil nav a, #menu-movil .mmenu-bottom', { y: 40, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out' });
     };
     burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); burger.focus(); } });
