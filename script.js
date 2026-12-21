@@ -380,89 +380,14 @@
   }
 
   /* Cintas que se dibujan (paisaje y retrato) */
-  // f: tramo de la cinta que pasa POR DELANTE de la bolsa (de 0 a 1 a lo largo de la cinta)
-  const RIB = {
-    hero: {
-      l: { d: 'M-80 500C180 520 420 460 660 500C900 540 1120 590 1280 530C1405 482 1490 360 1390 340C1290 320 1210 410 1260 510C1310 610 1460 630 1580 580C1640 555 1680 540 1720 530', vb: [1600, 900], w: [33, 27, 7], f: [.745, .835] },
-      p: { d: 'M-40 560C60 560 120 680 190 700C250 716 350 720 410 690C470 660 480 470 420 400C370 350 260 350 220 340C160 330 150 260 210 250C300 230 420 280 480 250C540 225 590 200 660 180', vb: [600, 1000], w: [23, 18, 5], f: [.13, .355] }
-    },
-    slide: {
-      l: { d: 'M-80 520C100 520 220 500 330 450C430 405 470 320 400 300C330 280 250 330 270 420C290 510 420 540 560 520C700 500 840 430 960 400C1080 370 1200 260 1360 230C1520 200 1620 190 1720 180', vb: [1600, 900], w: [36, 29, 8], f: [.33, .41] },
-      p: { d: 'M-40 520C60 520 120 600 200 610C260 620 340 625 400 600C470 570 480 400 420 330C370 280 260 300 220 290C160 280 150 210 210 200C300 180 400 230 470 210C530 195 580 160 660 140', vb: [600, 1000], w: [25, 20, 6], f: [.14, .34] }
-    },
-    final: {
-      l: { d: 'M-80 90C220 10 420 250 650 210C820 180 880 60 1010 80C1140 100 1120 250 960 260C860 266 800 320 800 400', vb: [1600, 520], w: [40, 29, 8] },
-      p: { d: 'M-40 80C120 0 240 200 380 160C500 126 560 240 460 300C380 348 300 380 300 470', vb: [600, 640], w: [28, 20, 6] }
-    }
-  };
   const NUM = /-?\d+\.?\d*/g;
-  const portraitMQ = window.matchMedia('(orientation: portrait)');
-
-  // Crea la cinta: una copia detrás de la bolsa y otra delante solo en el tramo que la cruza.
-  // Así no hay cortes rectos: los extremos del tramo de adelante quedan encima de la misma cinta.
-  function makeRibbon(back, front, key) {
-    const R = RIB[key];
-    const orient = {};
-    const svgFor = (o, cls) => `<svg class="${cls}" viewBox="0 0 ${o.vb[0]} ${o.vb[1]}" preserveAspectRatio="xMidYMid slice">
-        <path class="rib-o" d="${o.d}" stroke-width="${o.w[0]}" pathLength="1"/>
-        <path class="rib-c" d="${o.d}" stroke-width="${o.w[1]}" pathLength="1"/>
-        <path class="rib-h" d="${o.d}" stroke-width="${o.w[2]}" pathLength="1"/></svg>`;
-    back.innerHTML = svgFor(R.l, 'rib-l') + svgFor(R.p, 'rib-p');
-    if (front) front.innerHTML = svgFor(R.l, 'rib-l') + svgFor(R.p, 'rib-p');
-    ['l', 'p'].forEach(k => {
-      const o = R[k], sel = `.rib-${k} path`;
-      const base = o.d.match(NUM).map(Number);
-      // Ondulación suave: una misma ola recorre toda la cinta, así nunca se quiebra
-      const amp = o.vb[0] < 1000 ? 5 : 9, lambda = o.vb[0] < 1000 ? 380 : 820;
-      orient[k] = {
-        tpl: o.d.split(NUM), base, amp, lambda,
-        back: $$(sel, back), front: front ? $$(sel, front) : [], f: o.f
-      };
-    });
-    const st = { p: 0 };
-    const render = () => {
-      ['l', 'p'].forEach(k => {
-        const O = orient[k], p = st.p;
-        O.back.forEach(el => { el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden'; });
-        if (O.f) {
-          const done = p >= O.f[1] - .001;
-          O.front.forEach(el => {
-            // El borde oscuro de la copia de adelante empieza y termina un poquito adentro,
-            // así la unión con la cinta de atrás no deja ninguna rayita
-            const e = el.classList.contains('rib-o') ? .005 : 0;
-            const a = O.f[0] + e, len = Math.min(O.f[1] - (done ? e : 0), p) - a;
-            el.style.strokeDasharray = `${Math.max(len, 0)} 3`;
-            el.style.strokeDashoffset = `${-a}`;
-            el.style.visibility = len > .002 ? 'visible' : 'hidden';
-            el.style.strokeLinecap = done ? 'butt' : 'round';
-          });
-        }
-      });
-    };
-    const shape = time => {
-      const O = orient[portraitMQ.matches ? 'p' : 'l'];
-      const w = Math.PI * 2 / O.lambda, ph = time * 1.1;
-      let d = O.tpl[0];
-      for (let i = 0; i < O.base.length; i += 2) {
-        const x = O.base[i], y = O.base[i + 1] + Math.sin(x * w + ph) * O.amp;
-        d += x.toFixed(1) + O.tpl[i + 1] + y.toFixed(1) + O.tpl[i + 2];
-      }
-      [...O.back, ...O.front].forEach(el => el.setAttribute('d', d));
-    };
-    render();
-    return { st, render, shape, live: false, tw: null, phase: Math.random() * 6,
-      draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
-      reset() { if (this.tw) this.tw.kill(); this.tw = null; st.p = 0; render(); },
-      full() { if (this.tw) this.tw.kill(); st.p = 1; render(); }
-    };
-  }
 
   /* ---------------------------------------------------------------------
      MEDIDAS: la bolsa siempre centrada y sin tapar letras; las tarjetas de
      dulces siempre debajo del título. Se recalcula al cambiar el tamaño.
      --------------------------------------------------------------------- */
   const RATIO = 579 / 900;
-  let heroBox = null;
+  let heroBox = null, slideBox = null;
   function layout() {
     // Portada: la bolsa va debajo del título, centrada
     const hero = $('.hero'), H = hero.clientHeight, W = hero.clientWidth;
@@ -511,6 +436,7 @@
       const st2 = t2 + Math.max(0, (b2 - t2 - h2) / 2);
       $('#show').style.setProperty('--sbag-top', st2.toFixed(1) + 'px');
       $('#show').style.setProperty('--sbag-h', h2.toFixed(1) + 'px');
+      slideBox = { top: st2, h: h2 };
     }
 
     // Dulces: las tarjetas debajo del título, del tamaño que quepa
@@ -526,100 +452,198 @@
     }
   }
 
-  // Curva suave que pasa por varios puntos (y dice en qué parte de la curva queda cada punto)
-  const measurer = (() => {
-    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
-    sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.position = 'absolute'; sv.setAttribute('aria-hidden', 'true');
-    sv.appendChild(p); document.body.appendChild(sv); return p;
-  })();
-  function smooth(pts) {
-    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-    const ends = [0];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-      measurer.setAttribute('d', d); ends.push(measurer.getTotalLength());
+  /* ---------------------------------------------------------------------
+     CINTAS: cada una se arma con las medidas reales de la pantalla y lleva
+     rizos al azar (tamaño, forma, lado y lugar), distintos en cada visita.
+     Los rizos nunca tapan textos, botones ni la bolsa.
+     --------------------------------------------------------------------- */
+  const f1 = v => v.toFixed(1);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const bezPt = (p1, c1, c2, p2, t) => { const u = 1 - t; return [u * u * u * p1[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p2[0], u * u * u * p1[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p2[1]]; };
+  const crCtrl = (pts, i) => {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    return [[p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]];
+  };
+  // Curva suave por varios puntos, muestreada en puntitos cada "step" px
+  function sampleCurve(way, step) {
+    const out = [];
+    for (let i = 0; i < way.length - 1; i++) {
+      const [c1, c2] = crCtrl(way, i), p1 = way[i], p2 = way[i + 1];
+      const n = Math.max(2, Math.ceil((dist(p1, c1) + dist(c1, c2) + dist(c2, p2)) / step));
+      for (let k = i ? 1 : 0; k <= n; k++) out.push(bezPt(p1, c1, c2, p2, k / n));
     }
-    const L = ends[ends.length - 1] || 1;
-    return { d, at: i => ends[i] / L };
+    return out;
+  }
+  const cumLen = pts => { const S = [0]; for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + dist(pts[i], pts[i - 1])); return S; };
+  const toPath = pts => {
+    let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+    for (let i = 0; i < pts.length - 1; i++) { const [c1, c2] = crCtrl(pts, i); d += `C${f1(c1[0])} ${f1(c1[1])} ${f1(c2[0])} ${f1(c2[1])} ${f1(pts[i + 1][0])} ${f1(pts[i + 1][1])}`; }
+    return d;
+  };
+  const inRect = (p, r, m) => p[0] > r[0] - m && p[0] < r[2] + m && p[1] > r[1] - m && p[1] < r[3] + m;
+  const elRect = (el, root) => {
+    if (!el || !el.offsetParent) return null;
+    let x = 0, y = 0, n = el;
+    while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return [x, y, x + el.offsetWidth, y + el.offsetHeight];
+  };
+
+  // Arma la cinta: guía suave + rizos al azar donde quepan
+  function buildRibbon(g, rnd) {
+    const G = sampleCurve(g.guide, 10), S = cumLen(G), L = S[S.length - 1];
+    const at = s => { // punto y normal de la guía a una distancia s
+      let lo = 0, hi = S.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] < s) lo = m; else hi = m; }
+      const k = (s - S[lo]) / ((S[hi] - S[lo]) || 1), p = [G[lo][0] + (G[hi][0] - G[lo][0]) * k, G[lo][1] + (G[hi][1] - G[lo][1]) * k];
+      const a = G[Math.max(lo - 1, 0)], b = G[Math.min(hi + 1, G.length - 1)], tl = dist(a, b) || 1;
+      return { p, n: [-(b[1] - a[1]) / tl, (b[0] - a[0]) / tl] };
+    };
+    const avoid = g.avoid.filter(Boolean), m = g.rw * .9;
+    const ok = pts => pts.every(p => p[0] > g.zone[0] + m && p[0] < g.zone[2] - m && p[1] > g.zone[1] + m && p[1] < g.zone[3] - m && !avoid.some(r => inRect(p, r, m)));
+    const loopPts = (s0, R, d, side) => {
+      const out = [];
+      for (let k = 0; k <= 64; k++) {
+        const t = -Math.PI + 2 * Math.PI * k / 64, X = R * t - d * Math.sin(t), Y = d * (1 + Math.cos(t));
+        const q = at(s0 + X); out.push([q.p[0] + q.n[0] * side * Y, q.p[1] + q.n[1] * side * Y, t]);
+      }
+      return out;
+    };
+    const loops = [];
+    const want = g.loops[0] + Math.floor(rnd() * (g.loops[1] - g.loops[0] + 1));
+    for (let tries = 0; tries < 90 && loops.length < want; tries++) {
+      const q = 1.7 + rnd() * .9;                              // forma: más redondo o más alargado
+      const d = g.dMin + rnd() * Math.max(0, g.dMax - g.dMin);   // tamaño
+      const R = d / q, half = Math.PI * R;
+      const s0 = half + 20 + rnd() * Math.max(0, L - 2 * half - 40);
+      if (loops.some(l => Math.abs(l.s0 - s0) < l.half + half + 30)) continue;
+      const sides = rnd() < .5 ? [1, -1] : [-1, 1];
+      for (const side of sides) {
+        const pts = loopPts(s0, R, d, side);
+        if (ok(pts)) { loops.push({ s0, R, d, side, half, pts, top: rnd() < .5 ? 1 : -1 }); break; }
+      }
+    }
+    loops.sort((a, b) => a.s0 - b.s0);
+    // Une guía y rizos en una sola línea
+    const P = [], ranges = [];
+    let i = 0;
+    loops.forEach(l => {
+      while (i < G.length && S[i] < l.s0 - l.half) P.push(G[i++]);
+      // Punto donde el rizo se cruza consigo mismo; una de las dos pasadas va por encima (al azar)
+      let t1 = 2;
+      for (let k = 0; k < 30; k++) t1 -= (l.R * t1 - l.d * Math.sin(t1)) / (l.R - l.d * Math.cos(t1));
+      const tf = l.top * Math.abs(t1), from = tf - .62, to = tf + .62;
+      let a = -1, b = -1;
+      l.pts.forEach(p => { if (a < 0 && p[2] >= from) a = P.length; if (p[2] <= to) b = P.length; P.push([p[0], p[1]]); });
+      if (a >= 0 && b > a) ranges.push([a, b]);
+      while (i < G.length && S[i] <= l.s0 + l.half) i++;
+    });
+    while (i < G.length) P.push(G[i++]);
+    const PS = cumLen(P), PL = PS[PS.length - 1] || 1;
+    return { d: toPath(P), fronts: ranges.map(([a, b]) => [PS[a] / PL, PS[b] / PL]) };
   }
 
-  // Recorrido de la cinta de la portada, calculado con lo que hay en pantalla:
-  // entra por la izquierda entre el título y el texto, pasa detrás de la bolsa,
-  // hace un rizo en el espacio libre de la derecha y sale por el otro lado.
-  function heroRibbonGeo() {
-    const hero = $('.hero'), W = hero.clientWidth, H = hero.clientHeight, B = heroBox;
-    const rw = Math.max(15, Math.min(28, W * .016));
-    const w = [rw + 7, rw, Math.max(4, rw * .26)];
-    const portrait = W < 760 || H > W * 1.1;
-    const bh = B.y1 - B.y0, bc = (B.x0 + B.x1) / 2;
-    if (portrait) {
-      const pts = [[-60, B.y0 + bh * .64], [B.x0 * .45, B.y0 + bh * .6], [bc, B.y0 + bh * .47], [B.x1 + (W - B.x1) * .55, B.y0 + bh * .36], [W + 60, B.y0 + bh * .3]];
-      return { d: smooth(pts).d, f: null, w, W, H, amp: 4, lambda: 320 };
-    }
+  function sizeOf(el) { return [el.clientWidth, el.clientHeight]; }
+  function ribWidth(W, portrait) { const rw = portrait ? Math.max(12, Math.min(18, W * .04)) : Math.max(15, Math.min(28, W * .016)); return [rw + 7, rw, Math.max(4, rw * .26)]; }
+
+  // Portada
+  function heroGeo() {
+    const hero = $('.hero'), [W, H] = sizeOf(hero), B = heroBox;
+    const portrait = W < 760 || H > W * 1.1, w = ribWidth(W, portrait), rw = w[1];
     const t = $('.hero-title'), chars = $$('.hero-title .chars');
-    const tR = t.offsetLeft + Math.max(...chars.map(c => c.offsetLeft + c.offsetWidth));
-    const tb = t.offsetTop + t.offsetHeight;
-    const cp = $('.hero-copy'), ct = cp.offsetTop, cr = cp.offsetLeft + cp.offsetWidth;
-    const badge = $('.badge'), foot = $('.hero-foot');
-    const bb = badge.offsetParent ? badge.offsetTop + badge.offsetHeight : 0;
-    const ft = foot.offsetParent ? foot.offsetTop : H;
-    // Nunca encima del texto: la cinta pasa por arriba del bloque de texto de la izquierda
-    // (si hace falta, por detrás de las letras del título, que la tapan)
-    const clear = rw * 1.8, copyBelow = cr > B.x0 + 4;
-    const yL = Math.min((tb + ct) / 2, ct - clear);
-    const yB = copyBelow ? Math.min(B.y0 + bh * .3, ct - clear) : B.y0 + bh * .3;
-    const xa = Math.min(copyBelow ? B.x0 : cr, B.x0 - rw * 4) * .55;
-    const p2x = copyBelow ? B.x0 - rw * 1.5 : Math.max(B.x0 - rw * 1.2, cr + rw * 1.2);
-    const P = [[-60, yL], [xa, yL], [p2x, Math.min(yL + (yB - yL) * .8, ct - clear)], [bc, yB]];
-    const x0 = B.x1 + rw * 2.2, x1 = W - 24;
-    const yTop = (x0 < tR ? tb : Math.max(bb, tb * .5)) + rw * 1.2, yBot = Math.min(ft, copyBelow ? ct : H) - rw * 1.4;
-    const r = Math.min((x1 - x0) / 1.95, (yBot - yTop) / 2.1, H * .17);
-    if (r < rw * 2.4) {
-      P.push([B.x1 + (W - B.x1) * .45, yB + H * .04], [W + 80, yB]);
-      return { d: smooth(P).d, f: null, w, W, H, amp: 7, lambda: 700 };
+    const tL = t.offsetLeft + Math.min(...chars.map(c => c.offsetLeft)), tR = t.offsetLeft + Math.max(...chars.map(c => c.offsetLeft + c.offsetWidth));
+    const tTop = t.offsetTop, tb = t.offsetTop + t.offsetHeight;
+    const cp = elRect($('.hero-copy'), hero), ct = cp[1], cr = cp[2];
+    const bag = [B.x0, B.y0, B.x1, B.y1], bh = B.y1 - B.y0, bc = (B.x0 + B.x1) / 2;
+    const avoid = [bag, [tL, tTop, tR, tb], cp, elRect($('.badge'), hero), elRect($('.hero-foot'), hero), [0, 0, W, 78]];
+    let guide;
+    if (portrait) {
+      const yM = B.y0 + bh * .5;
+      guide = [[-60, yM + bh * .12], [B.x0 * .5, yM + bh * .08], [bc, yM - bh * .02], [B.x1 + (W - B.x1) * .5, yM - bh * .12], [W + 60, yM - bh * .16]];
+    } else {
+      const clear = rw * 1.8, copyBelow = cr > B.x0 + 4;
+      const yL = Math.min((tb + ct) / 2, ct - clear);
+      const yB = copyBelow ? Math.min(B.y0 + bh * .3, ct - clear) : B.y0 + bh * .3;
+      const xa = Math.min(copyBelow ? B.x0 : cr, B.x0 - rw * 4) * .55;
+      const p2x = copyBelow ? B.x0 - rw * 1.5 : Math.max(B.x0 - rw * 1.2, cr + rw * 1.2);
+      const yE = Math.min(Math.max(yB + bh * .12, tb + rw * 2), H * .7);
+      guide = [[-60, yL], [xa, yL], [p2x, Math.min(yL + (yB - yL) * .8, ct - clear)], [bc, yB], [B.x1 + (W - B.x1) * .35, (yB + yE) / 2], [W + 80, yE]];
     }
-    const cy = Math.min(Math.max(yB + r * .15, yTop + r), yBot - r * .95);
-    const cx = x0 + r * .9 + Math.max(0, x1 - x0 - r * 1.95) * .35;
-    P.push([cx - r * .38, cy + r * .52], [cx + r, cy - r * .02], [cx + r * .02, cy - r], [cx - r * .86, cy - r * .08],
-      [cx - r * .28, cy + r * .74], [cx + r * .62, cy + r * .94], [W + 80, cy + r * .5]);
-    const sm = smooth(P);
-    return { d: sm.d, f: [sm.at(7), sm.at(9)], w, W, H, amp: 7, lambda: 700 };
+    return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: portrait ? [1, 2] : [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * (portrait ? .07 : .14), portrait ? 46 : 120), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
-  // Cinta que se arma con medidas en vivo (se rehace al cambiar el tamaño)
+  // Cada sabor
+  function slideGeo(slide) {
+    const [W, H] = sizeOf(slide), portrait = W < 900, w = ribWidth(W, portrait), rw = w[1];
+    const h = slideBox.h, bw = h * RATIO, B = [W / 2 - bw / 2, slideBox.top, W / 2 + bw / 2, slideBox.top + h], bc = W / 2;
+    const word = $('.slide-word', slide), chars = $('.chars', word);
+    const wr = [word.offsetLeft + chars.offsetLeft, word.offsetTop, word.offsetLeft + chars.offsetLeft + chars.offsetWidth, word.offsetTop + word.offsetHeight];
+    // Medidas reales en pantalla (incluye el centrado de los botones de tamaño)
+    const sr = slide.getBoundingClientRect();
+    const box = el => { if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(); return [r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]; };
+    const info = box($('.slide-info', slide)), buy = box($('.slide-buy', slide)), num = box($('.slide-num', slide));
+    const dots = [W / 2 - 260, H - 70, W / 2 + 260, H];
+    const avoid = [B, wr, info, buy, num, dots, [0, 0, W, 78], [W - 230, H - 100, W, H]];
+    let guide;
+    if (portrait) {
+      const yM = B[1] + h * .5;
+      guide = [[-60, yM + h * .1], [B[0] * .5, yM + h * .07], [bc, yM - h * .02], [B[2] + (W - B[2]) * .5, yM - h * .1], [W + 60, yM - h * .14]];
+    } else {
+      const wb = wr[3], it = info ? info[1] : H * .7;
+      const yL = Math.min(Math.max((wb + it) / 2, wb + rw), it - rw * 1.8);
+      const yB = B[1] + h * .3;
+      const yE = buy && buy[1] - wb > rw * 2.6 ? (wb + buy[1]) / 2 : wr[1] + (wr[3] - wr[1]) * .55;
+      const bl = buy ? buy[0] : W;
+      guide = [[-60, yL], [B[0] * .45, yL], [B[0] - rw, yL + (yB - yL) * .7], [bc, yB], [(B[2] + bl) / 2, Math.min(yB, (yB + yE) / 2)], [bl - rw, Math.min(yE + rw, buy ? buy[1] - rw * 1.2 : yE)], [W + 80, yE]];
+    }
+    return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * (portrait ? .06 : .13), portrait ? 40 : 110), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+  }
+
+  // Cierre: baja hasta el centro, donde cae la gota
+  function finalGeo(wrap) {
+    const [W, H] = sizeOf(wrap), portrait = W < 760, w = ribWidth(W, portrait), rw = w[1];
+    const guide = [[-60, H * .3], [W * .2, H * .14], [W * .36, H * .3], [W * .46, H * .52], [W * .5, H * .9]];
+    const avoid = [[W * .5 - 90, H * .55, W * .5 + 90, H + 40]];
+    return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * .22, portrait ? 50 : 100), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+  }
+
+  // Cinta viva: se dibuja, se mece y se rehace al cambiar el tamaño (con los mismos rizos al azar)
   function makeDynRibbon(back, front, geo) {
-    const svg = cls => `<svg class="rib-d" preserveAspectRatio="none"><path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></svg>`;
-    back.innerHTML = svg(); front.innerHTML = svg();
-    const bp = $$('path', back), fp = $$('path', front), all = [...bp, ...fp];
+    const svg = () => `<svg class="rib-d" preserveAspectRatio="none"><path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></svg>`;
+    back.innerHTML = svg(); if (front) front.innerHTML = svg();
+    const bp = $$('path', back), fp = front ? $$('path', front) : [], all = [...bp, ...fp];
+    const seed = Math.floor(Math.random() * 1e9);
     const st = { p: 0 };
-    let G = null, tpl = [], base = [];
+    let G = null, R = null, tpl = [], base = [];
     const render = () => {
-      if (!G) return;
+      if (!R) return;
       const p = st.p;
       bp.forEach(el => { el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden'; });
       fp.forEach(el => {
-        if (!G.f) { el.style.visibility = 'hidden'; return; }
-        const done = p >= G.f[1] - .001, e = el.classList.contains('rib-o') ? .006 : 0;
-        const a = G.f[0] + e, len = Math.min(G.f[1] - (done ? e : 0), p) - a;
-        el.style.strokeDasharray = `${Math.max(len, 0)} 3`;
-        el.style.strokeDashoffset = `${-a}`;
-        el.style.visibility = len > .002 ? 'visible' : 'hidden';
-        el.style.strokeLinecap = done ? 'butt' : 'round';
+        const e = el.classList.contains('rib-o') ? .004 : 0;
+        const segs = R.fronts.map(([a, b]) => { const done = p >= b; return [a + e, Math.min(b - (done ? e : 0), p)]; }).filter(([a, b]) => b - a > .001);
+        if (!segs.length) { el.style.visibility = 'hidden'; return; }
+        const arr = [];
+        segs.forEach(([a, b], k) => { if (k) arr.push(a - segs[k - 1][1]); arr.push(b - a); });
+        arr.push(3);
+        el.style.strokeDasharray = arr.map(v => v.toFixed(5)).join(' ');
+        el.style.strokeDashoffset = `${-segs[0][0]}`;
+        el.style.visibility = 'visible';
+        el.style.strokeLinecap = p >= R.fronts[R.fronts.length - 1][1] - .001 ? 'butt' : 'round';
       });
     };
     const rebuild = () => {
       G = geo();
-      [back, front].forEach(wr => $('svg', wr).setAttribute('viewBox', `0 0 ${G.W} ${G.H}`));
-      [bp, fp].forEach(set => set.forEach((el, i) => { el.setAttribute('d', G.d); el.setAttribute('stroke-width', G.w[i]); }));
-      tpl = G.d.split(NUM); base = G.d.match(NUM).map(Number);
+      R = buildRibbon(G, rng(seed));
+      [back, front].forEach(wr => wr && $('svg', wr).setAttribute('viewBox', `0 0 ${G.W} ${G.H}`));
+      [bp, fp].forEach(set => set.forEach((el, i) => { el.setAttribute('d', R.d); el.setAttribute('stroke-width', G.w[i]); }));
+      tpl = R.d.split(NUM); base = R.d.match(NUM).map(Number);
       render();
     };
     const shape = time => {
-      if (!G) return;
+      if (!R) return;
       const k = Math.PI * 2 / G.lambda, ph = time * 1.1;
       let d = tpl[0];
-      for (let i = 0; i < base.length; i += 2) d += base[i].toFixed(1) + tpl[i + 1] + (base[i + 1] + Math.sin(base[i] * k + ph) * G.amp).toFixed(1) + tpl[i + 2];
+      for (let i = 0; i < base.length; i += 2) d += f1(base[i]) + tpl[i + 1] + f1(base[i + 1] + Math.sin(base[i] * k + ph) * G.amp) + tpl[i + 2];
       all.forEach(el => el.setAttribute('d', d));
     };
     rebuild();
@@ -1618,10 +1642,10 @@
   layout();
   $$('[data-ribbon]').forEach(el => {
     const front = el.parentElement.querySelector(':scope > [data-ribbon-front]');
-    if (el.dataset.ribbon === 'hero') { ribs.hero = makeDynRibbon(el, front, heroRibbonGeo); return; }
-    const rb = makeRibbon(el, front, el.dataset.ribbon);
-    if (el.dataset.ribbon === 'final') ribs.final = rb;
-    else ribs.slides.push(rb);
+    const kind = el.dataset.ribbon;
+    if (kind === 'hero') ribs.hero = makeDynRibbon(el, front, heroGeo);
+    else if (kind === 'final') ribs.final = makeDynRibbon(el, null, () => finalGeo(el));
+    else { const slide = el.closest('.slide'); ribs.slides.push(makeDynRibbon(el, front, () => slideGeo(slide))); }
   });
   $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
   $$('.papel').forEach(makePapel);
@@ -1651,7 +1675,7 @@
   }
 
   // Recalcula tamaños cuando cargan las letras y las fotos, o al girar el celular
-  const refresh = () => { fitAll(); layout(); if (ribs.hero) ribs.hero.rebuild(); if (motion) ScrollTrigger.refresh(); };
+  const refresh = () => { fitAll(); layout(); [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.rebuild()); if (motion) ScrollTrigger.refresh(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
   window.addEventListener('load', refresh);
   let rw = window.innerWidth;
