@@ -542,7 +542,7 @@
         <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
         <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".3"><span class="chars">${esc(g.word)}</span></span></h2>
         <div class="rib-wrap" data-ribbon="slide"></div>
-        <div class="slide-bag"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div>
+        <div class="slide-bag"><div class="bag-in"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div></div>
         <div class="rib-wrap rib-front" data-ribbon-front></div>
         <div class="floaters" data-floaters="${g.key}"></div>
         <div class="slide-info">
@@ -591,11 +591,11 @@
   function renderDulces() {
     const r = rng(5);
     $('#dulces-track').innerHTML = DULCES.map((d, i) => `
-      <article class="candy" style="--r:${((r() - .5) * 7).toFixed(1)}deg">
+      <div class="candy-w"><article class="candy" style="--r:${((r() - .5) * 7).toFixed(1)}deg">
         <div class="candy-art" style="--c:${d.c}">${candyArt(d)}</div>
         <h3>${esc(d.n)}</h3>
         <div class="candy-row"><span class="price">${fmt(d.p)}</span><button type="button" class="add" data-dulce="${i}">Agregar</button></div>
-      </article>`).join('') + `<div class="candy-end"><span>¿Ya escogiste?</span><button type="button" class="btn gold" data-open-cart>Ver mi pedido</button></div>`;
+      </article></div>`).join('') + `<div class="candy-end"><span>¿Ya escogiste?</span><button type="button" class="btn gold" data-open-cart>Ver mi pedido</button></div>`;
     $('#dulces-track').addEventListener('click', e => {
       const b = e.target.closest('[data-dulce]');
       if (!b) return;
@@ -605,9 +605,11 @@
   }
 
   function comboVisual(v) {
-    const bag = (l, t, h, rot, z = 1) => `<img class="it" src="img/bolsa-gomitas.webp" alt="" loading="lazy" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}">`;
-    const img = (n, l, t, h, rot, z = 2) => `<img class="it" src="img/${n}.webp" alt="" loading="lazy" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}">`;
-    const svg = (sym, a, b, l, t, h, rot, z = 3) => `<svg class="it" viewBox="0 0 100 170" style="left:${l}%;top:${t}%;height:${h}%;aspect-ratio:100/170;translate:-50% -50%;rotate:${rot}deg;z-index:${z};--a:${a};--b:${b}"><use href="#${sym}"/></svg>`;
+    // Cada pieza va en una cajita que la centra; la animación mueve solo lo de adentro
+    const pos = (l, t, h, rot, z) => `class="it" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}"`;
+    const bag = (l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/bolsa-gomitas.webp" alt="" loading="lazy"></span>`;
+    const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" loading="lazy"></span>`;
+    const svg = (sym, a, b, l, t, h, rot, z = 3) => `<span ${pos(l, t, h, rot, z)}><svg class="it-in" viewBox="0 0 100 170" style="aspect-ratio:100/170;--a:${a};--b:${b}"><use href="#${sym}"/></svg></span>`;
     if (v === 'triple') return bag(30, 54, 62, -14) + bag(70, 54, 62, 14) + bag(50, 50, 74, 0, 2);
     if (v === 'doble') return bag(38, 52, 72, -10) + bag(62, 50, 72, 10, 2);
     if (v === 'mexicano') return bag(36, 50, 70, -8) + img('pulparindo', 56, 70, 26, -16, 3) + svg('paleta', '#ff4f6d', '#3fa34d', 72, 42, 56, 16);
@@ -1069,7 +1071,7 @@
     const tl = gsap.timeline();
     tl.from('.hero-kicker', { y: 20, opacity: 0, duration: .5 })
       .from('.hero .ch', { yPercent: 115, rotation: 8, duration: .9, stagger: .035, ease: 'expo.out' }, 0)
-      .from('.hero-bag', { yPercent: -60, rotation: -40, scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .55)' }, .2)
+      .from('.hero-bag-in', { yPercent: -60, rotation: -40, scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .55)' }, .2)
       .add(() => ribs.hero.draw(2.2), .35)
       .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
       .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
@@ -1087,7 +1089,7 @@
     // Portada: al bajar, la bolsa cae y el título sube
     gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } })
       .to('.hero-title', { yPercent: -45, ease: 'none' }, 0)
-      .to('.hero-bag', { yPercent: 28, rotation: 14, scale: 1.12, ease: 'none' }, 0)
+      .to('.hero-bag-in', { yPercent: 28, rotation: 14, scale: 1.12, ease: 'none' }, 0)
       .to('.hero .pat', { yPercent: 12, ease: 'none' }, 0)
       .to('.hero-copy, .hero-foot, .badge', { opacity: 0, y: -40, ease: 'none' }, 0);
     $$('.hero .fl').forEach(f => gsap.to(f, { y: () => -window.innerHeight * .5 * (+f.dataset.depth), ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } }));
@@ -1301,9 +1303,9 @@
       if (i === 0) return;
       const a = T(i) - 1, prev = slides[i - 1];
       tl.to(s, { clipPath: 'circle(150% at 50% 60%)', duration: .9, ease: 'power2.inOut' }, a)
-        .to($('.slide-bag', prev), { yPercent: -60, rotation: 18, scale: .8, duration: .8, ease: 'power2.in' }, a)
+        .to($('.bag-in', prev), { yPercent: -60, rotation: 18, scale: .8, duration: .8, ease: 'power2.in' }, a)
         .from($$('.ch', s), { yPercent: 115, duration: .5, stagger: .03, ease: 'power3.out' }, a + .3)
-        .from($('.slide-bag', s), { yPercent: 70, rotation: -30, scale: .6, duration: .7, ease: 'back.out(1.4)' }, a + .2)
+        .from($('.bag-in', s), { yPercent: 70, rotation: -30, scale: .6, duration: .7, ease: 'back.out(1.4)' }, a + .2)
         .from($$('.fl', s), { scale: 0, duration: .4, stagger: .04, ease: 'back.out(2)' }, a + .45)
         .from([...$$('.slide-info > *', s), ...$$('.slide-buy > *', s), $('.slide-num', s)], { y: 30, opacity: 0, duration: .4, stagger: .03 }, a + .5);
     });
@@ -1348,7 +1350,7 @@
       if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
     });
     gsap.from($$('.ch', slides[0]), { yPercent: 115, duration: .9, stagger: .04, ease: 'expo.out', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
-    gsap.from($('.slide-bag', slides[0]), { yPercent: 50, rotation: -20, opacity: 0, duration: 1, ease: 'back.out(1.4)', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
+    gsap.from($('.bag-in', slides[0]), { yPercent: 50, rotation: -20, opacity: 0, duration: 1, ease: 'back.out(1.4)', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
   }
 
   function dulces() {
@@ -1358,7 +1360,7 @@
     tl.to(track, { x: () => -dist() }, 0).to('.dulces-bg', { xPercent: -35 }, 0);
     ScrollTrigger.create({ trigger: '#dulces', start: 'top top', end: () => '+=' + (dist() + window.innerHeight * .3), pin: '.dulces-pin', scrub: .6, animation: tl, anticipatePin: 1, invalidateOnRefresh: true });
     gsap.from('.dulces-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#dulces', start: 'top 70%' } });
-    gsap.from('.candy', { y: 120, rotation: 12, opacity: 0, stagger: .06, duration: .8, ease: 'back.out(1.4)', clearProps: 'transform', scrollTrigger: { trigger: '#dulces', start: 'top 60%' } });
+    gsap.from('.candy-w', { y: 120, rotation: 12, opacity: 0, stagger: .06, duration: .8, ease: 'back.out(1.4)', clearProps: 'transform', scrollTrigger: { trigger: '#dulces', start: 'top 60%' } });
   }
 
   function combos() {
@@ -1368,7 +1370,7 @@
       gsap.to(c, { scale: .93, filter: 'brightness(.82)', ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top 75%', end: 'top 25%', scrub: true } });
     });
     gsap.from('.combos-head > *', { y: 50, opacity: 0, stagger: .1, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: '#combos', start: 'top 70%' } });
-    cards.forEach(c => gsap.from($$('.it', c), { scale: 0, rotation: -40, stagger: .08, duration: .7, ease: 'back.out(1.8)', scrollTrigger: { trigger: c, start: 'top 75%' } }));
+    cards.forEach(c => gsap.from($$('.it-in', c), { scale: 0, rotation: -40, stagger: .08, duration: .7, ease: 'back.out(1.8)', scrollTrigger: { trigger: c, start: 'top 75%' } }));
   }
 
   function reveals() {

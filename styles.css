@@ -245,6 +245,7 @@ body.no-scroll { overflow: hidden; }
   translate: -50% -50%; rotate: -6deg;
   z-index: 3;
 }
+.hero-bag-in { position: relative; width: 100%; height: 100%; }
 .hero-bag img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 30px rgba(43,13,9,.45)); }
 .hero-bag-shadow {
   position: absolute; left: 10%; right: 10%; bottom: -6%; height: 8%;
@@ -390,6 +391,7 @@ body.no-scroll { overflow: hidden; }
   height: min(54svh, 46vw * 1.55); aspect-ratio: 579 / 900;
   translate: -50% -50%;
 }
+.slide-bag .bag-in { width: 100%; height: 100%; }
 .slide-bag img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 28px rgba(0,0,0,.45)); transform: rotate(var(--rot, -5deg)); }
 .slide .rib-wrap { z-index: 0; }
 @media (orientation: portrait) { .slide .rib-front { z-index: 3; } }
@@ -468,7 +470,7 @@ body.no-scroll { overflow: hidden; }
 .papel { position: absolute; left: 0; right: 0; top: 0; height: 130px; z-index: 1; pointer-events: none; }
 .papel svg { width: 100%; height: 100%; display: block; }
 .dulces-bg {
-  position: absolute; left: 0; top: 50%; translate: 0 -50%;
+  position: absolute; left: 0; top: 50%; margin: -.5em 0 0;
   font-family: var(--display); font-size: clamp(140px, 26svh, 300px); line-height: 1; white-space: nowrap;
   color: transparent; -webkit-text-stroke: 2px rgba(255, 241, 214, .28); pointer-events: none;
 }
@@ -481,6 +483,7 @@ body.no-scroll { overflow: hidden; }
   padding: 0 8vw max(40px, 7svh) calc(clamp(18px, 5vw, 80px) + min(420px, 30vw));
   will-change: transform;
 }
+.candy-w { flex: 0 0 auto; }
 .candy {
   position: relative; flex: 0 0 auto; width: clamp(220px, 19vw, 270px);
   border-radius: 28px; background: var(--cream); color: var(--brown);
@@ -527,7 +530,7 @@ body.no-scroll { overflow: hidden; }
 html:not(.motion) .dulces-pin { height: auto; min-height: 0; padding: calc(var(--hdr) + 60px) 0 50px; overflow: visible; }
 html:not(.motion) .dulces-head { position: relative; top: 0; left: 0; margin: 0 18px 26px; }
 html:not(.motion) .dulces-track { position: relative; top: 0; bottom: auto; overflow-x: auto; padding: 10px 18px 24px; scroll-snap-type: x mandatory; align-items: stretch; }
-html:not(.motion) .candy { scroll-snap-align: center; }
+html:not(.motion) .candy-w { scroll-snap-align: center; }
 html:not(.motion) #bottle, html:not(.motion) #shaker, html:not(.motion) #pbag, html:not(.motion) #stamp, html:not(.motion) #sparks, html:not(.motion) #streamg-wrap, html:not(.motion) #spoon, html:not(.motion) #puffs, html:not(.motion) #dust, html:not(.motion) #bagshadow, html:not(.motion) .process-meter { display: none; }
 html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 
@@ -546,7 +549,8 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 }
 .combo-visual { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 240px; }
 .combo-visual::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: rgba(255,255,255,.16); }
-.combo-visual .it { position: absolute; filter: drop-shadow(0 16px 16px rgba(0,0,0,.35)); }
+.combo-visual .it { position: absolute; display: block; filter: drop-shadow(0 16px 16px rgba(0,0,0,.35)); }
+.combo-visual .it-in { display: block; height: 100%; width: auto; }
 .combo-body { position: relative; padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column; gap: 14px; justify-content: center; }
 .combo-body::before {
   content: ""; position: absolute; left: -9px; top: 18px; bottom: 18px; width: 18px;
@@ -808,3 +812,8 @@ html:not(.motion) .fab { transform: none; }
 }
 .nav-cart.bump { animation: bump .5s var(--ease); }
 html:not(.motion) .dulces { overflow: hidden; }
+/* Pantallas medianas: los tamaños muestran solo el peso para que no se partan */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .size .sz-n { display: none; }
+  .sz-w::before { content: none; }
+}
