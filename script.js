@@ -457,6 +457,179 @@
     };
   }
 
+  /* ---------------------------------------------------------------------
+     MEDIDAS: la bolsa siempre centrada y sin tapar letras; las tarjetas de
+     dulces siempre debajo del título. Se recalcula al cambiar el tamaño.
+     --------------------------------------------------------------------- */
+  const RATIO = 579 / 900;
+  let heroBox = null;
+  function layout() {
+    // Portada: la bolsa va debajo del título, centrada
+    const hero = $('.hero'), H = hero.clientHeight, W = hero.clientWidth;
+    const title = $('.hero-title'), copy = $('.hero-copy');
+    hero.classList.remove('compact'); copy.style.maxWidth = '';
+    const tb = title.offsetTop + title.offsetHeight;
+    const gap = Math.max(12, H * .025);
+    const top = tb + gap;
+    let bottom = H - Math.max(24, H * .05);
+    let h = Math.min(bottom - top, H * .6);
+    // Si el texto de la izquierda choca con la bolsa, primero se angosta el texto;
+    // si aun así no cabe, la bolsa queda encima del texto (como en el celular)
+    if (W / 2 - h * RATIO / 2 < copy.offsetLeft + copy.offsetWidth + 16) {
+      const maxW = W / 2 - h * RATIO / 2 - 28 - copy.offsetLeft;
+      let ok = false;
+      if (maxW >= 250) {
+        hero.classList.add('compact'); copy.style.maxWidth = maxW.toFixed(0) + 'px';
+        ok = copy.offsetTop > tb + 30;
+      }
+      if (!ok) {
+        hero.classList.remove('compact'); copy.style.maxWidth = '';
+        bottom = Math.min(bottom, copy.offsetTop - gap); h = Math.min(bottom - top, H * .6);
+      }
+    }
+    h = Math.max(h, 140);
+    const bt = top + Math.max(0, (bottom - top - h) / 2);
+    hero.style.setProperty('--bag-top', bt.toFixed(1) + 'px');
+    hero.style.setProperty('--bag-h', h.toFixed(1) + 'px');
+    heroBox = { x0: W / 2 - h * RATIO / 2, x1: W / 2 + h * RATIO / 2, y0: bt, y1: bt + h };
+
+    // Sabores: la bolsa entre la palabra gigante y lo de abajo
+    const s0 = $('#show .slide');
+    if (s0) {
+      const SH = s0.clientHeight, SW = s0.clientWidth;
+      const word = $('.slide-word', s0), info = $('.slide-info', s0), buy = $('.slide-buy', s0);
+      const g2 = Math.max(10, SH * .02);
+      const t2 = word.offsetTop + word.offsetHeight + g2;
+      const mobile = SW < 900;
+      const b2 = mobile ? info.offsetTop - g2 : SH - Math.max(76, SH * .1);
+      let h2 = Math.min(b2 - t2, SH * .56);
+      if (!mobile) {
+        const half = Math.min(SW / 2 - (info.offsetLeft + info.offsetWidth) - 16, buy.offsetLeft - SW / 2 - 16);
+        h2 = Math.min(h2, half * 2 / RATIO);
+      }
+      h2 = Math.max(h2, 130);
+      const st2 = t2 + Math.max(0, (b2 - t2 - h2) / 2);
+      $('#show').style.setProperty('--sbag-top', st2.toFixed(1) + 'px');
+      $('#show').style.setProperty('--sbag-h', h2.toFixed(1) + 'px');
+    }
+
+    // Dulces: las tarjetas debajo del título, del tamaño que quepa
+    const pin = $('.dulces-pin'), head = $('.dulces-head'), card = $('.candy'), art = $('.candy-art');
+    if (motion && pin && card) {
+      const hb = head.offsetTop + head.offsetHeight;
+      const extra = card.offsetHeight - art.offsetHeight;
+      const padB = Math.max(24, pin.clientHeight * .04);
+      const avail = pin.clientHeight - hb - 18 - padB;
+      const artH = Math.max(100, Math.min(210, avail - extra));
+      pin.style.setProperty('--art-h', artH.toFixed(0) + 'px');
+      pin.style.setProperty('--track-top', (hb + 18 + Math.max(0, (avail - artH - extra) / 2)).toFixed(0) + 'px');
+    }
+  }
+
+  // Curva suave que pasa por varios puntos (y dice en qué parte de la curva queda cada punto)
+  const measurer = (() => {
+    const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.position = 'absolute'; sv.setAttribute('aria-hidden', 'true');
+    sv.appendChild(p); document.body.appendChild(sv); return p;
+  })();
+  function smooth(pts) {
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    const ends = [0];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      measurer.setAttribute('d', d); ends.push(measurer.getTotalLength());
+    }
+    const L = ends[ends.length - 1] || 1;
+    return { d, at: i => ends[i] / L };
+  }
+
+  // Recorrido de la cinta de la portada, calculado con lo que hay en pantalla:
+  // entra por la izquierda entre el título y el texto, pasa detrás de la bolsa,
+  // hace un rizo en el espacio libre de la derecha y sale por el otro lado.
+  function heroRibbonGeo() {
+    const hero = $('.hero'), W = hero.clientWidth, H = hero.clientHeight, B = heroBox;
+    const rw = Math.max(15, Math.min(28, W * .016));
+    const w = [rw + 7, rw, Math.max(4, rw * .26)];
+    const portrait = W < 760 || H > W * 1.1;
+    const bh = B.y1 - B.y0, bc = (B.x0 + B.x1) / 2;
+    if (portrait) {
+      const pts = [[-60, B.y0 + bh * .64], [B.x0 * .45, B.y0 + bh * .6], [bc, B.y0 + bh * .47], [B.x1 + (W - B.x1) * .55, B.y0 + bh * .36], [W + 60, B.y0 + bh * .3]];
+      return { d: smooth(pts).d, f: null, w, W, H, amp: 4, lambda: 320 };
+    }
+    const t = $('.hero-title'), chars = $$('.hero-title .chars');
+    const tR = t.offsetLeft + Math.max(...chars.map(c => c.offsetLeft + c.offsetWidth));
+    const tb = t.offsetTop + t.offsetHeight;
+    const cp = $('.hero-copy'), ct = cp.offsetTop, cr = cp.offsetLeft + cp.offsetWidth;
+    const badge = $('.badge'), foot = $('.hero-foot');
+    const bb = badge.offsetParent ? badge.offsetTop + badge.offsetHeight : 0;
+    const ft = foot.offsetParent ? foot.offsetTop : H;
+    // Nunca encima del texto: la cinta pasa por arriba del bloque de texto de la izquierda
+    // (si hace falta, por detrás de las letras del título, que la tapan)
+    const clear = rw * 1.8, copyBelow = cr > B.x0 + 4;
+    const yL = Math.min((tb + ct) / 2, ct - clear);
+    const yB = copyBelow ? Math.min(B.y0 + bh * .3, ct - clear) : B.y0 + bh * .3;
+    const xa = Math.min(copyBelow ? B.x0 : cr, B.x0 - rw * 4) * .55;
+    const p2x = copyBelow ? B.x0 - rw * 1.5 : Math.max(B.x0 - rw * 1.2, cr + rw * 1.2);
+    const P = [[-60, yL], [xa, yL], [p2x, Math.min(yL + (yB - yL) * .8, ct - clear)], [bc, yB]];
+    const x0 = B.x1 + rw * 2.2, x1 = W - 24;
+    const yTop = (x0 < tR ? tb : Math.max(bb, tb * .5)) + rw * 1.2, yBot = Math.min(ft, copyBelow ? ct : H) - rw * 1.4;
+    const r = Math.min((x1 - x0) / 1.95, (yBot - yTop) / 2.1, H * .17);
+    if (r < rw * 2.4) {
+      P.push([B.x1 + (W - B.x1) * .45, yB + H * .04], [W + 80, yB]);
+      return { d: smooth(P).d, f: null, w, W, H, amp: 7, lambda: 700 };
+    }
+    const cy = Math.min(Math.max(yB + r * .15, yTop + r), yBot - r * .95);
+    const cx = x0 + r * .9 + Math.max(0, x1 - x0 - r * 1.95) * .35;
+    P.push([cx - r * .38, cy + r * .52], [cx + r, cy - r * .02], [cx + r * .02, cy - r], [cx - r * .86, cy - r * .08],
+      [cx - r * .28, cy + r * .74], [cx + r * .62, cy + r * .94], [W + 80, cy + r * .5]);
+    const sm = smooth(P);
+    return { d: sm.d, f: [sm.at(7), sm.at(9)], w, W, H, amp: 7, lambda: 700 };
+  }
+
+  // Cinta que se arma con medidas en vivo (se rehace al cambiar el tamaño)
+  function makeDynRibbon(back, front, geo) {
+    const svg = cls => `<svg class="rib-d" preserveAspectRatio="none"><path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></svg>`;
+    back.innerHTML = svg(); front.innerHTML = svg();
+    const bp = $$('path', back), fp = $$('path', front), all = [...bp, ...fp];
+    const st = { p: 0 };
+    let G = null, tpl = [], base = [];
+    const render = () => {
+      if (!G) return;
+      const p = st.p;
+      bp.forEach(el => { el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden'; });
+      fp.forEach(el => {
+        if (!G.f) { el.style.visibility = 'hidden'; return; }
+        const done = p >= G.f[1] - .001, e = el.classList.contains('rib-o') ? .006 : 0;
+        const a = G.f[0] + e, len = Math.min(G.f[1] - (done ? e : 0), p) - a;
+        el.style.strokeDasharray = `${Math.max(len, 0)} 3`;
+        el.style.strokeDashoffset = `${-a}`;
+        el.style.visibility = len > .002 ? 'visible' : 'hidden';
+        el.style.strokeLinecap = done ? 'butt' : 'round';
+      });
+    };
+    const rebuild = () => {
+      G = geo();
+      [back, front].forEach(wr => $('svg', wr).setAttribute('viewBox', `0 0 ${G.W} ${G.H}`));
+      [bp, fp].forEach(set => set.forEach((el, i) => { el.setAttribute('d', G.d); el.setAttribute('stroke-width', G.w[i]); }));
+      tpl = G.d.split(NUM); base = G.d.match(NUM).map(Number);
+      render();
+    };
+    const shape = time => {
+      if (!G) return;
+      const k = Math.PI * 2 / G.lambda, ph = time * 1.1;
+      let d = tpl[0];
+      for (let i = 0; i < base.length; i += 2) d += base[i].toFixed(1) + tpl[i + 1] + (base[i + 1] + Math.sin(base[i] * k + ph) * G.amp).toFixed(1) + tpl[i + 2];
+      all.forEach(el => el.setAttribute('d', d));
+    };
+    rebuild();
+    return { st, render, shape, rebuild, live: false, tw: null, phase: Math.random() * 6,
+      draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
+      reset() { if (this.tw) this.tw.kill(); this.tw = null; st.p = 0; render(); },
+      full() { if (this.tw) this.tw.kill(); st.p = 1; render(); }
+    };
+  }
+
   /* Gotas de chamoy entre secciones */
   function makeDrip(el, seed) {
     const r = rng(seed), W = 1440, base = 26;
@@ -1071,7 +1244,7 @@
     const tl = gsap.timeline();
     tl.from('.hero-kicker', { y: 20, opacity: 0, duration: .5 })
       .from('.hero .ch', { yPercent: 115, rotation: 8, duration: .9, stagger: .035, ease: 'expo.out' }, 0)
-      .from('.hero-bag-in', { yPercent: -60, rotation: -40, scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .55)' }, .2)
+      .from('.hero-bag-in', { y: 40, opacity: 0, duration: 1, ease: 'power3.out' }, .2)
       .add(() => ribs.hero.draw(2.2), .35)
       .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
       .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
@@ -1089,7 +1262,7 @@
     // Portada: al bajar, la bolsa cae y el título sube
     gsap.timeline({ scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } })
       .to('.hero-title', { yPercent: -45, ease: 'none' }, 0)
-      .to('.hero-bag-in', { yPercent: 28, rotation: 14, scale: 1.12, ease: 'none' }, 0)
+      .to('.hero-bag-in', { yPercent: 12, scale: 1.04, ease: 'none' }, 0)
       .to('.hero .pat', { yPercent: 12, ease: 'none' }, 0)
       .to('.hero-copy, .hero-foot, .badge', { opacity: 0, y: -40, ease: 'none' }, 0);
     $$('.hero .fl').forEach(f => gsap.to(f, { y: () => -window.innerHeight * .5 * (+f.dataset.depth), ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .6 } }));
@@ -1440,11 +1613,14 @@
   $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
   $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
   const ribs = { hero: null, slides: [], final: null };
+  splitChars();
+  fitAll();
+  layout();
   $$('[data-ribbon]').forEach(el => {
     const front = el.parentElement.querySelector(':scope > [data-ribbon-front]');
+    if (el.dataset.ribbon === 'hero') { ribs.hero = makeDynRibbon(el, front, heroRibbonGeo); return; }
     const rb = makeRibbon(el, front, el.dataset.ribbon);
-    if (el.dataset.ribbon === 'hero') ribs.hero = rb;
-    else if (el.dataset.ribbon === 'final') ribs.final = rb;
+    if (el.dataset.ribbon === 'final') ribs.final = rb;
     else ribs.slides.push(rb);
   });
   $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
@@ -1475,7 +1651,7 @@
   }
 
   // Recalcula tamaños cuando cargan las letras y las fotos, o al girar el celular
-  const refresh = () => { fitAll(); if (motion) ScrollTrigger.refresh(); };
+  const refresh = () => { fitAll(); layout(); if (ribs.hero) ribs.hero.rebuild(); if (motion) ScrollTrigger.refresh(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
   window.addEventListener('load', refresh);
   let rw = window.innerWidth;
