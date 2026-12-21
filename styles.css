@@ -525,7 +525,7 @@ html:not(.motion) .dulces-pin { height: auto; min-height: 0; padding: calc(var(-
 html:not(.motion) .dulces-head { position: relative; top: 0; left: 0; margin: 0 18px 26px; }
 html:not(.motion) .dulces-track { position: relative; top: 0; bottom: auto; overflow-x: auto; padding: 10px 18px 24px; scroll-snap-type: x mandatory; align-items: stretch; }
 html:not(.motion) .candy { scroll-snap-align: center; }
-html:not(.motion) #bottle, html:not(.motion) #shaker, html:not(.motion) #pbag, html:not(.motion) #stamp, html:not(.motion) #sparks, html:not(.motion) #stream, html:not(.motion) .process-meter { display: none; }
+html:not(.motion) #bottle, html:not(.motion) #shaker, html:not(.motion) #pbag, html:not(.motion) #stamp, html:not(.motion) #sparks, html:not(.motion) #streamg-wrap, html:not(.motion) #spoon, html:not(.motion) #puffs, html:not(.motion) #dust, html:not(.motion) #bagshadow, html:not(.motion) .process-meter { display: none; }
 html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 
 /* ---------- Combos ---------- */

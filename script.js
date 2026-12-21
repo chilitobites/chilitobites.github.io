@@ -192,36 +192,52 @@
       <path d="M63 38C62 24 66 13 79 7" stroke="#3f8a2e" stroke-width="7" stroke-linecap="round" fill="none"/>
     </symbol>
 
-    <symbol id="g-worm" viewBox="0 0 200 90">
+    <symbol id="g-worm" viewBox="0 0 200 90" overflow="visible">
+      <path d="${worm}" transform="translate(0 3)" fill="none" stroke="#3c000a" stroke-opacity=".22" stroke-width="27" stroke-linecap="round"/>
       <path d="${worm}" fill="none" style="stroke:var(--a,#ff3d5a)" stroke-width="27" stroke-linecap="round"/>
       <path d="${wormHi}" fill="none" style="stroke:var(--b,#ffd23f)" stroke-width="12" stroke-linecap="round"/>
-      <path d="M30 42C48 22 70 21 88 34" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
-      <path d="${worm}" fill="none" style="opacity:var(--chamoy,0)" stroke="#6a0d14" stroke-opacity=".62" stroke-width="27" stroke-linecap="round"/>
-      <g style="opacity:var(--chamoy,0)"><path d="M60 40c-2 8-1 14 2 16" stroke="#ffb0a0" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M148 64c1 6 0 11-3 14" stroke="#6a0d14" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+      <path d="M30 42C48 22 70 21 88 34" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+      <path d="M118 60C134 69 150 70 164 62" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+      <g style="opacity:var(--chamoy,0)">
+        <path d="${worm}" fill="none" stroke="#6a0d14" stroke-opacity=".52" stroke-width="28" stroke-linecap="round"/>
+        <path d="M34 40C50 24 68 23 84 33" fill="none" stroke="#ffd3c8" stroke-opacity=".9" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M122 62C136 69 150 70 160 64" fill="none" stroke="#ffd3c8" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+        <path d="M98 56q3 9 0 15" fill="none" stroke="#5e0a12" stroke-width="7" stroke-linecap="round"/><circle cx="98" cy="74" r="4" fill="#5e0a12"/>
+      </g>
       ${coat(wormPt, 16, 46)}
     </symbol>
 
-    <symbol id="g-ring" viewBox="0 0 100 100">
+    <g id="ring-shape"><circle cx="50" cy="50" r="31" fill="none" stroke-width="25"/></g>
+    <symbol id="g-ring" viewBox="0 0 100 100" overflow="visible">
+      <circle cx="50" cy="53" r="31" fill="none" stroke="#3c000a" stroke-opacity=".2" stroke-width="25"/>
       <circle cx="50" cy="50" r="31" fill="none" style="stroke:var(--a,#ff7a2e)" stroke-width="25"/>
       <circle cx="50" cy="50" r="23" fill="none" style="stroke:var(--b,#ffe066)" stroke-width="10"/>
-      <path d="M26 36A28 28 0 0 1 48 21" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="50" cy="50" r="31" fill="none" style="opacity:var(--chamoy,0)" stroke="#6a0d14" stroke-opacity=".6" stroke-width="25"/>
+      <path d="M26 36A28 28 0 0 1 48 21" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>
+      <path d="M72 70A28 28 0 0 1 58 78" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+      <g style="opacity:var(--chamoy,0)">
+        <circle cx="50" cy="50" r="31" fill="none" stroke="#6a0d14" stroke-opacity=".5" stroke-width="26"/>
+        <path d="M27 35A28 28 0 0 1 47 22" fill="none" stroke="#ffd3c8" stroke-opacity=".9" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M44 80q2 8 0 13" fill="none" stroke="#5e0a12" stroke-width="6" stroke-linecap="round"/><circle cx="44" cy="95" r="3.6" fill="#5e0a12"/>
+      </g>
       ${coat(ringPt, 4, 34)}
     </symbol>
 
-    <symbol id="g-bear" viewBox="0 0 100 120">
-      <g style="fill:var(--a,#3fbf5a)">
-        <circle cx="31" cy="16" r="9"/><circle cx="69" cy="16" r="9"/><circle cx="50" cy="33" r="22"/>
-        <ellipse cx="50" cy="78" rx="26" ry="30"/><ellipse cx="25" cy="66" rx="9" ry="13" transform="rotate(25 25 66)"/>
-        <ellipse cx="75" cy="66" rx="9" ry="13" transform="rotate(-25 75 66)"/><ellipse cx="33" cy="106" rx="12" ry="11"/><ellipse cx="67" cy="106" rx="12" ry="11"/>
-      </g>
+    <g id="bear-shape">
+      <circle cx="31" cy="16" r="9"/><circle cx="69" cy="16" r="9"/><circle cx="50" cy="33" r="22"/>
+      <ellipse cx="50" cy="78" rx="26" ry="30"/><ellipse cx="25" cy="66" rx="9" ry="13" transform="rotate(25 25 66)"/>
+      <ellipse cx="75" cy="66" rx="9" ry="13" transform="rotate(-25 75 66)"/><ellipse cx="33" cy="106" rx="12" ry="11"/><ellipse cx="67" cy="106" rx="12" ry="11"/>
+    </g>
+    <symbol id="g-bear" viewBox="0 0 100 120" overflow="visible">
+      <use href="#bear-shape" transform="translate(0 3)" fill="#3c000a" fill-opacity=".2"/>
+      <use href="#bear-shape" style="fill:var(--a,#3fbf5a)"/>
       <ellipse cx="50" cy="80" rx="15" ry="18" style="fill:var(--b,#bff06a)" opacity=".55"/>
-      <ellipse cx="40" cy="25" rx="7" ry="4" fill="#fff" opacity=".5" transform="rotate(-25 40 25)"/>
+      <ellipse cx="40" cy="25" rx="7" ry="4" fill="#fff" opacity=".55" transform="rotate(-25 40 25)"/>
       <ellipse cx="38" cy="66" rx="5" ry="9" fill="#fff" opacity=".35"/>
-      <g style="opacity:var(--chamoy,0)" fill="#6a0d14" fill-opacity=".58">
-        <circle cx="31" cy="16" r="9"/><circle cx="69" cy="16" r="9"/><circle cx="50" cy="33" r="22"/><ellipse cx="50" cy="78" rx="26" ry="30"/>
-        <ellipse cx="25" cy="66" rx="9" ry="13" transform="rotate(25 25 66)"/><ellipse cx="75" cy="66" rx="9" ry="13" transform="rotate(-25 75 66)"/>
-        <ellipse cx="33" cy="106" rx="12" ry="11"/><ellipse cx="67" cy="106" rx="12" ry="11"/>
+      <g style="opacity:var(--chamoy,0)">
+        <use href="#bear-shape" fill="#6a0d14" fill-opacity=".48"/>
+        <ellipse cx="41" cy="25" rx="7" ry="3.5" fill="#ffd3c8" opacity=".9" transform="rotate(-25 41 25)"/>
+        <ellipse cx="39" cy="68" rx="4" ry="9" fill="#ffd3c8" opacity=".6"/>
+        <path d="M62 104q2 7 0 11" fill="none" stroke="#5e0a12" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="117" r="3.5" fill="#5e0a12"/>
       </g>
       ${coat(bearPt, 3, 36)}
     </symbol>
@@ -883,56 +899,110 @@
      ESCENA "ASÍ SE HACEN"
      --------------------------------------------------------------------- */
   const HEAP = [
-    ['worm', 210, 402, 112, -15], ['ring', 302, 392, 72, 0], ['bear', 384, 398, 60, 12], ['worm', 330, 424, 124, 10],
-    ['ring', 178, 428, 62, 0], ['bear', 252, 420, 56, -20], ['worm', 404, 432, 104, -25], ['ring', 438, 412, 56, 0],
-    ['bear', 300, 440, 58, 5], ['worm', 266, 374, 100, 22], ['ring', 352, 366, 58, 0]
+    ['worm', 210, 404, 112, -15], ['ring', 302, 394, 72, 0], ['bear', 384, 400, 60, 12], ['worm', 330, 426, 124, 10],
+    ['ring', 178, 430, 62, 0], ['bear', 252, 422, 56, -20], ['worm', 404, 434, 104, -25], ['ring', 438, 414, 56, 0],
+    ['bear', 300, 442, 58, 5], ['worm', 266, 376, 100, 22], ['ring', 352, 368, 58, 0]
   ];
+  // Posición de la boquilla y de la tapa del Tajín cuando están sirviendo
+  const POUR = { bottle: { x: 474, y: 150, rot: -122 }, shaker: { x: 150, y: 138, rot: 138 } };
+
   function buildStage() {
     const r = rng(3);
     const gm = HEAP.map((h, i) => {
       const s = SYM[h[0]], w = h[3], hh = w * s[2] / s[1], c = GUM[i % GUM.length];
       return `<g transform="translate(${h[1]} ${h[2]})"><g class="gm" style="--a:${c[0]};--b:${c[1]};--chamoy:0;--speck:0"><use href="#${s[0]}" x="${-w / 2}" y="${(-hh / 2).toFixed(1)}" width="${w}" height="${hh.toFixed(1)}" transform="rotate(${h[4]})"/></g></g>`;
     }).join('');
+    const dc = ['#c2321c', '#e0552a', '#8f1812', '#f08a3a', '#6b130d', '#d9481f'];
     let dust = '';
-    const dc = ['#c2321c', '#e0552a', '#8f1812', '#f08a3a', '#6b130d'];
-    for (let i = 0; i < 90; i++) dust += `<circle cx="222" cy="236" r="${(1.8 + r() * 2.8).toFixed(1)}" fill="${dc[i % dc.length]}" opacity="0" data-tx="${(140 + r() * 320).toFixed(0)}" data-ty="${(360 + r() * 80).toFixed(0)}"/>`;
-    let band = '';
-    for (let x = 104; x <= 496; x += 28) band += `<circle cx="${x}" cy="492" r="11" fill="#1d4f9e"/><circle cx="${x}" cy="492" r="4" fill="#fff7ea"/><circle cx="${x + 14}" cy="512" r="4" fill="#1d4f9e"/>`;
+    for (let i = 0; i < 130; i++) dust += `<circle r="${(1.6 + r() * 2.8).toFixed(1)}" fill="${dc[i % dc.length]}" opacity="0" data-tx="${(150 + r() * 300).toFixed(0)}" data-ty="${(362 + r() * 84).toFixed(0)}" data-j="${((r() - .5) * 14).toFixed(1)}"/>`;
+    let flowers = '';
+    for (let x = 112; x <= 490; x += 36) {
+      flowers += `<g transform="translate(${x} 500)"><circle r="11" fill="#1d4f9e"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-8" rx="3.4" ry="5" fill="#fff7ea" transform="rotate(${a})"/>`).join('')}<circle r="3.6" fill="#f6b72e"/></g><circle cx="${x + 18}" cy="522" r="3.2" fill="#1d4f9e"/><circle cx="${x + 18}" cy="482" r="2.4" fill="#f6b72e"/>`;
+    }
+    let splash = '';
+    for (let i = 0; i < 9; i++) splash += `<circle class="spl" r="${(2.6 + r() * 2.8).toFixed(1)}" fill="#8e1c22" opacity="0" data-dx="${((r() - .5) * 110).toFixed(0)}" data-dy="${(-30 - r() * 60).toFixed(0)}"/>`;
+    const body = 'M88 432C94 604 506 604 512 432A212 50 0 0 1 88 432Z';
     $('#stage').innerHTML = `
       <defs>
-        <linearGradient id="bowlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ead2a6"/></linearGradient>
-        <clipPath id="bowlclip"><path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z"/></clipPath>
+        <linearGradient id="bowlg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ecd3a3"/><stop offset=".3" stop-color="#fffaf0"/><stop offset=".75" stop-color="#f6e6c4"/><stop offset="1" stop-color="#d9b97f"/></linearGradient>
+        <radialGradient id="bowlin" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#c79b62"/><stop offset="1" stop-color="#94673a"/></radialGradient>
+        <radialGradient id="poolg" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#b42a35"/><stop offset=".7" stop-color="#7a1420"/><stop offset="1" stop-color="#560a13"/></radialGradient>
+        <linearGradient id="bottleg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a0b13"/><stop offset=".35" stop-color="#a6212d"/><stop offset=".6" stop-color="#8a1822"/><stop offset="1" stop-color="#4d0910"/></linearGradient>
+        <linearGradient id="streamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e0a12"/><stop offset=".5" stop-color="#a6212d"/><stop offset="1" stop-color="#6a0d14"/></linearGradient>
+        <linearGradient id="spoong" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a86a33"/><stop offset=".5" stop-color="#e0a866"/><stop offset="1" stop-color="#9c5f2b"/></linearGradient>
+        <clipPath id="bowlclip"><path d="${body}"/></clipPath>
+        <clipPath id="inclip"><ellipse cx="300" cy="436" rx="196" ry="41"/></clipPath>
+        <filter id="puff" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
       </defs>
-      <ellipse cx="300" cy="586" rx="200" ry="20" fill="rgba(43,13,9,.14)"/>
-      <g class="bowl">
-        <ellipse cx="300" cy="430" rx="210" ry="48" fill="#e7cc9b"/>
-        <ellipse cx="300" cy="436" rx="196" ry="40" fill="#c9a067"/>
-        <ellipse id="pool" cx="300" cy="438" rx="188" ry="35" fill="#7a1420" opacity="0"/>
+      <circle cx="300" cy="372" r="262" fill="#f8e3bd" opacity=".75"/>
+      <circle cx="300" cy="372" r="205" fill="#f6dcb0" opacity=".55"/>
+      <ellipse id="bagshadow" cx="300" cy="512" rx="96" ry="13" fill="rgba(43,13,9,.18)" opacity="0"/>
+      <g id="bowlAll">
+        <ellipse cx="300" cy="594" rx="206" ry="18" fill="rgba(43,13,9,.16)"/>
+        <ellipse cx="300" cy="570" rx="78" ry="13" fill="#cfae74"/>
+        <ellipse cx="300" cy="432" rx="212" ry="50" fill="#f7ead0"/>
+        <ellipse cx="300" cy="436" rx="196" ry="41" fill="url(#bowlin)"/>
+        <g clip-path="url(#inclip)">
+          <ellipse cx="300" cy="420" rx="200" ry="22" fill="rgba(0,0,0,.14)"/>
+          <g id="pool"><ellipse cx="300" cy="448" rx="190" ry="34" fill="url(#poolg)"/><ellipse cx="246" cy="436" rx="62" ry="6" fill="#fff" opacity=".22"/></g>
+          <ellipse class="ripple" cx="304" cy="444" rx="30" ry="7" fill="none" stroke="#ffb3a7" stroke-width="2.5" opacity="0"/>
+          <ellipse class="ripple" cx="304" cy="444" rx="30" ry="7" fill="none" stroke="#ffb3a7" stroke-width="2" opacity="0"/>
+        </g>
+        <g id="gms">${gm}</g>
+        <g id="spoon">
+          <path d="M-5 -26L-9 -232Q0 -242 9 -232L5 -26Z" fill="url(#spoong)"/>
+          <ellipse cx="0" cy="0" rx="24" ry="34" fill="#b97a3d"/><ellipse cx="-2" cy="-2" rx="17" ry="26" fill="#d9a062"/>
+          <path d="M-12 -14q-2 12 4 22" stroke="#fff" stroke-opacity=".4" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <ellipse class="spoon-chamoy" cx="-1" cy="6" rx="15" ry="20" fill="#7a1420" opacity="0"/>
+        </g>
+        <path d="${body}" fill="url(#bowlg)"/>
+        <g clip-path="url(#bowlclip)">
+          <path d="M88 474H512" stroke="#1d4f9e" stroke-width="5"/>
+          <path d="M88 482H512" stroke="#f6b72e" stroke-width="3"/>
+          ${flowers}
+          <path d="M88 536H512" stroke="#1d4f9e" stroke-width="3" stroke-dasharray="12 8"/>
+          <path d="M112 470C120 520 150 556 196 572" stroke="#fff" stroke-opacity=".6" stroke-width="9" fill="none" stroke-linecap="round"/>
+        </g>
+        <path class="drip" d="M171 468Q171 494 180 503Q189 494 189 468Z" fill="#7a1420"/>
+        <path class="drip" d="M386 471Q386 489 395 496Q404 489 404 471Z" fill="#7a1420"/>
+        <path d="M88 432A212 50 0 0 0 512 432" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5"/>
+        <path d="${body}" fill="none" stroke="rgba(43,13,9,.12)" stroke-width="2"/>
       </g>
-      <g id="gms">${gm}</g>
-      <g class="bowl">
-        <path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z" fill="url(#bowlg)"/>
-        <g clip-path="url(#bowlclip)">${band}<path d="M90 470H510" stroke="#1d4f9e" stroke-width="4"/><path d="M90 530H510" stroke="#1d4f9e" stroke-width="3" stroke-dasharray="10 8"/></g>
-        <path d="M90 430A210 48 0 0 0 510 430" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5"/>
-        <path d="M90 430C96 600 504 600 510 430A210 48 0 0 1 90 430Z" fill="none" stroke="rgba(43,13,9,.12)" stroke-width="2"/>
+      <g id="streamg-wrap">
+        <path id="stream" fill="none" stroke="url(#streamg)" stroke-width="15" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+        <path id="streamhi" fill="none" stroke="#e86b74" stroke-opacity=".75" stroke-width="3.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" transform="translate(-3 0)"/>
+        <g id="drops">${[0, 1, 2, 3, 4].map(() => '<circle r="5" fill="#a6212d" opacity="0"/>').join('')}</g>
+        <g id="splash">${splash}</g>
       </g>
-      <path id="stream" d="M364 276C352 320 322 362 304 410" fill="none" stroke="#8e1c22" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
-      <g transform="translate(470 170)"><g id="bottle">
-        <path d="M-10 -112L0 -152L10 -112Z" fill="#fff1d6"/>
-        <rect x="-24" y="-116" width="48" height="28" rx="7" fill="#fff1d6"/>
-        <rect x="-36" y="-92" width="72" height="156" rx="22" fill="#7a1420"/>
-        <rect x="-30" y="-48" width="60" height="58" rx="9" fill="#fff1d6"/>
-        <text x="0" y="-12" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="15" fill="#7a1420">CHAMOY</text>
-        <path d="M-22 -80V44" stroke="#fff" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/>
-      </g></g>
-      <g transform="translate(150 150)"><g id="shaker"><image href="img/tajin.webp" x="-41" y="-112" width="82" height="224"/></g></g>
+      <g id="bottle">
+        <g id="bottlesq">
+          <path d="M-38 -58Q-38 -84 -18 -92L-14 -102H14L18 -92Q38 -84 38 -58V70Q38 94 14 94H-14Q-38 94 -38 70Z" fill="url(#bottleg)"/>
+          <rect x="-30" y="-50" width="60" height="112" rx="10" fill="#fff1d6"/>
+          <rect x="-30" y="-50" width="60" height="112" rx="10" fill="none" stroke="#e8cfa0" stroke-width="2"/>
+          <text transform="translate(9 6) rotate(90)" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="27" fill="#8e1c22" letter-spacing="1">CHAMOY</text>
+          <g transform="translate(-14 6) rotate(90)"><use href="#chili" x="-8" y="-15" width="16" height="30"/></g>
+          <path d="M-28 -70V-58M-28 66V78" stroke="#fff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+          <path d="M24 -74Q32 -66 32 -50" stroke="#fff" stroke-opacity=".25" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </g>
+        <rect x="-17" y="-128" width="34" height="28" rx="6" fill="#fff1d6"/>
+        <path d="M-17 -120H17M-17 -113H17M-17 -106H17" stroke="#e2c79a" stroke-width="2"/>
+        <path d="M-8 -128L-3 -158Q0 -163 3 -158L8 -128Z" fill="#fff1d6"/>
+        <circle id="nozzle" cx="0" cy="-160" r=".1" fill="none"/>
+      </g>
+      <g id="shaker"><image href="img/tajin.webp" x="-41" y="-112" width="82" height="224"/><circle id="shakertip" cx="0" cy="-108" r=".1" fill="none"/></g>
+      <g id="puffs" filter="url(#puff)">${[[250, 392, 46], [330, 382, 54], [390, 402, 40]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="#e0552a" opacity="0"/>`).join('')}</g>
       <g id="dust">${dust}</g>
-      <g transform="translate(300 330)"><g id="pbag"><image href="img/bolsa-gomitas.webp" x="-108" y="-168" width="216" height="336"/></g></g>
-      <g transform="translate(428 210)"><g id="stamp">
-        <circle r="50" fill="#f6b72e"/><circle r="41" fill="none" stroke="#2b0d09" stroke-width="2" stroke-dasharray="5 5"/>
-        <text y="9" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="25" fill="#2b0d09">¡LISTAS!</text>
+      <g transform="translate(300 300)"><g id="pbag">
+        <image href="img/bolsa-gomitas.webp" x="-108" y="-168" width="216" height="336"/>
+        <ellipse id="mouth" cx="0" cy="-160" rx="92" ry="15" fill="#140504"/>
+        <path id="zip" d="M-94 -160H94" stroke="#3a2a26" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>
+        <rect id="slider" x="-100" y="-171" width="16" height="22" rx="4" fill="#d8d0c8" stroke="#8a7f76" stroke-width="2" opacity="0"/>
       </g></g>
-      <g id="sparks" fill="#f6b72e">${[[170, 160, 26], [450, 330, 20], [200, 420, 16], [400, 110, 14]].map(s => `<use href="#spark" x="${s[0] - s[2] / 2}" y="${s[1] - s[2] / 2}" width="${s[2]}" height="${s[2]}" style="color:#e0552a"/>`).join('')}</g>
+      <g transform="translate(436 212)"><g id="stamp">
+        <circle r="52" fill="#f6b72e"/><circle r="43" fill="none" stroke="#2b0d09" stroke-width="2" stroke-dasharray="5 5"/>
+        <text y="9" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="26" fill="#2b0d09">¡LISTAS!</text>
+      </g></g>
+      <g id="sparks">${[[166, 168, 28], [462, 344, 22], [178, 430, 18], [404, 104, 16], [120, 300, 14], [500, 240, 12]].map(s => `<use href="#spark" x="${s[0] - s[2] / 2}" y="${s[1] - s[2] / 2}" width="${s[2]}" height="${s[2]}" style="color:${s[2] > 17 ? '#e0552a' : '#f6b72e'}"/>`).join('')}</g>
     `;
   }
 
@@ -1035,57 +1105,132 @@
   }
 
   function processScene() {
+    const svg = $('#stage');
     const gms = $$('#stage .gm');
     const dust = $$('#dust circle');
     const steps = $$('#steps li');
     const meterEl = $('#meter');
-    gsap.set('#bottle', { x: 300, rotation: 0, opacity: 0, transformOrigin: '36px 152px' });
-    gsap.set('#shaker', { x: -300, rotation: 0, opacity: 0, transformOrigin: '50% 50%' });
-    gsap.set('#pbag', { y: 340, opacity: 0, scale: .8, transformOrigin: '50% 50%' });
+    // Punto de un dibujo, ya movido e inclinado, en coordenadas de la escena
+    const pt = (el, x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const t = el.transform.baseVal.consolidate(); return t ? p.matrixTransform(t.matrix) : p; };
+    const pivot = el => { const b = el.getBBox(); return `${-b.x}px ${-b.y}px`; };
+
+    // Calcula de dónde sale el chamoy y el Tajín según cómo quedan inclinados
+    gsap.set('#bottle', { x: POUR.bottle.x, y: POUR.bottle.y, rotation: POUR.bottle.rot, transformOrigin: pivot($('#bottle')) });
+    const tip = pt($('#bottle'), 0, -160);
+    gsap.set('#shaker', { x: POUR.shaker.x, y: POUR.shaker.y, rotation: POUR.shaker.rot, transformOrigin: pivot($('#shaker')) });
+    const cap = pt($('#shaker'), 0, -108);
+    const hit = { x: 304, y: 440 };
+    const d = `M${tip.x.toFixed(1)} ${tip.y.toFixed(1)}C${(tip.x - 26).toFixed(1)} ${(tip.y + 18).toFixed(1)} ${(hit.x + 2).toFixed(1)} ${(tip.y + 60).toFixed(1)} ${hit.x} ${hit.y}`;
+    $('#stream').setAttribute('d', d);
+    $('#streamhi').setAttribute('d', d);
+    const sp = $('#stream'), L = sp.getTotalLength();
+    const along = [0, .2, .4, .6, .8, 1].map(f => sp.getPointAtLength(L * f));
+
+    gsap.set('#bottle', { x: POUR.bottle.x + 320, y: POUR.bottle.y - 40, rotation: 18 });
+    gsap.set('#shaker', { x: POUR.shaker.x - 320, y: POUR.shaker.y - 30, rotation: -20 });
+    gsap.set('#bottlesq', { transformOrigin: '50% 50%' });
+    gsap.set('#pool', { scaleY: 0, opacity: 0, transformOrigin: '50% 100%' });
+    gsap.set('#stage .ripple', { transformOrigin: '50% 50%', scale: .2 });
+    gsap.set('#stage .drip', { scaleY: 0, transformOrigin: '50% 0%' });
+    gsap.set('#drops circle', { x: tip.x, y: tip.y });
+    gsap.set(['#stream', '#streamhi'], { opacity: 0 });
+    gsap.set('#splash circle', { x: hit.x, y: hit.y - 6 });
+    gsap.set(dust, { x: (i, c) => cap.x + +c.dataset.j, y: (i, c) => cap.y + +c.dataset.j * .4 });
+    gsap.set('#spoon', { x: 760, y: -140, rotation: 48, opacity: 0, transformOrigin: pivot($('#spoon')) });
+    gsap.set('#pbag', { x: 130, y: -700, scale: .78, transformOrigin: '50% 50%' });
+    gsap.set('#mouth', { scaleY: 0, transformOrigin: '50% 50%' });
     gsap.set('#stamp', { scale: 0, rotation: -30, transformOrigin: '50% 50%' });
     gsap.set('#sparks use', { scale: 0, transformOrigin: '50% 50%' });
-    gsap.set(gms, { y: -560, opacity: 0, rotation: () => gsap.utils.random(-90, 90), transformOrigin: '50% 50%' });
+    gsap.set(gms, { y: -620, opacity: 0, rotation: () => gsap.utils.random(-120, 120), transformOrigin: '50% 50%' });
 
     const tl = gsap.timeline({ defaults: { ease: 'none' } });
-    // 1. Caen las gomitas
-    gms.forEach((g, i) => tl.to(g, { opacity: 1, duration: .05 }, i * .1).to(g, { y: 0, rotation: 0, duration: 1, ease: 'bounce.out' }, i * .1));
-    // 2. Chamoy
-    tl.to('#bottle', { x: 0, opacity: 1, duration: .7, ease: 'power2.out' }, 2.2)
-      .to('#bottle', { rotation: -135, duration: .7, ease: 'power2.inOut' }, 2.8)
-      .to('#stream', { strokeDashoffset: 0, duration: .5 }, 3.4)
-      .to('#pool', { opacity: .9, duration: .8 }, 3.7)
-      .to(gms, { '--chamoy': 1, duration: .8, stagger: .03 }, 3.8)
-      .to('#stream', { strokeDashoffset: -1, duration: .4 }, 4.6)
-      .to('#bottle', { rotation: 0, x: 320, opacity: 0, duration: .7, ease: 'power2.in' }, 4.8);
-    // 3. Tajín
-    tl.to('#shaker', { x: 0, opacity: 1, duration: .6, ease: 'power2.out' }, 5.4)
-      .to('#shaker', { rotation: 140, duration: .6, ease: 'power2.inOut' }, 5.8)
-      .to('#shaker', { x: 14, y: -10, duration: .14, yoyo: true, repeat: 9, ease: 'sine.inOut' }, 6.4);
-    dust.forEach((c, i) => {
-      const t0 = 6.4 + (i / dust.length) * 1.2;
-      tl.to(c, { opacity: 1, duration: .05 }, t0)
-        .to(c, { x: +c.dataset.tx - 222, y: +c.dataset.ty - 236, duration: .45, ease: 'power1.in' }, t0)
-        .to(c, { opacity: 0, duration: .1 }, t0 + .42);
+
+    // 1. Llueven las gomitas y el tazón rebota un poquito
+    gms.forEach((g, i) => tl.to(g, { opacity: 1, duration: .04 }, i * .12).to(g, { y: 0, rotation: 0, duration: 1, ease: 'bounce.out' }, i * .12));
+    [.75, 1.3, 1.85].forEach(t => tl.to('#bowlAll', { scaleY: .975, scaleX: 1.01, svgOrigin: '300 590', duration: .1, yoyo: true, repeat: 1, ease: 'sine.inOut' }, t));
+
+    // 2. Baño de chamoy
+    tl.to('#bottle', { x: POUR.bottle.x, y: POUR.bottle.y, rotation: 0, duration: .6, ease: 'back.out(1.6)' }, 2.4)
+      .to('#bottle', { rotation: POUR.bottle.rot, duration: .55, ease: 'power2.inOut' }, 3.0)
+      .to('#bottlesq', { scaleX: .86, duration: .16, yoyo: true, repeat: 7, ease: 'sine.inOut' }, 3.5)
+      .to(['#stream', '#streamhi'], { opacity: 1, duration: .02 }, 3.5)
+      .to(['#stream', '#streamhi'], { strokeDashoffset: 0, duration: .35, ease: 'power1.in' }, 3.5);
+    $$('#drops circle').forEach((c, i) => {
+      tl.to(c, { keyframes: along.map((p, k) => ({ x: p.x + (k ? (i % 2 ? 2 : -2) : 0), y: p.y, opacity: k === along.length - 1 ? 0 : 1, duration: .07 })) }, 3.85 + i * .2);
     });
-    tl.to(gms, { '--speck': 1, duration: 1.2, stagger: .04 }, 6.6)
-      .to('#shaker', { rotation: 0, x: -320, opacity: 0, duration: .6, ease: 'power2.in' }, 7.9);
-    // 4. A la bolsa
-    tl.to('#stage .bowl', { y: 60, scale: .9, opacity: 0, svgOrigin: '300 520', duration: .9, ease: 'power2.in' }, 8.6)
-      .to('#pbag', { y: 0, opacity: 1, scale: 1, duration: .9, ease: 'back.out(1.6)' }, 8.6);
+    $$('#splash circle').forEach((c, i) => {
+      const dx = +c.dataset.dx, dy = +c.dataset.dy;
+      tl.to(c, { keyframes: [{ opacity: 1, x: hit.x + dx * .55, y: hit.y + dy, duration: .22, ease: 'power2.out' }, { x: hit.x + dx, y: hit.y + 6, opacity: 0, duration: .25, ease: 'power2.in' }] }, 3.85 + (i % 3) * .25);
+    });
+    $$('#stage .ripple').forEach((rp, i) => tl.to(rp, { keyframes: [{ opacity: .9, scale: .3, duration: .01 }, { opacity: 0, scale: 2.6, duration: .7, ease: 'power1.out' }] }, 3.9 + i * .4));
+    tl.to('#pool', { scaleY: 1, opacity: 1, duration: 1, ease: 'power2.out' }, 3.8)
+      .to(gms, { '--chamoy': 1, duration: .9, stagger: .05 }, 3.9)
+      .to('#stage .drip', { scaleY: 1, duration: .8, stagger: .2, ease: 'power1.in' }, 4.5)
+      .to(['#stream', '#streamhi'], { strokeDashoffset: -1, duration: .3, ease: 'power1.in' }, 5.0)
+      .to(['#stream', '#streamhi'], { opacity: 0, duration: .02 }, 5.3)
+      .to('#bottle', { rotation: -40, duration: .35, ease: 'power2.out' }, 5.1)
+      .to('#bottle', { x: POUR.bottle.x + 340, y: POUR.bottle.y - 80, rotation: 20, duration: .5, ease: 'power2.in' }, 5.4);
+
+    // 3. Lluvia de Tajín y a mezclar
+    tl.to('#shaker', { x: POUR.shaker.x, y: POUR.shaker.y, rotation: 0, duration: .55, ease: 'back.out(1.6)' }, 5.9)
+      .to('#shaker', { rotation: POUR.shaker.rot, duration: .5, ease: 'power2.inOut' }, 6.4)
+      .to('#shaker', { keyframes: Array.from({ length: 12 }, (_, k) => ({ x: POUR.shaker.x + (k % 2 ? 12 : -6), y: POUR.shaker.y + (k % 2 ? -10 : 4), rotation: POUR.shaker.rot + (k % 2 ? 9 : -5), duration: .11 })) }, 6.9);
+    dust.forEach((c, i) => {
+      const t0 = 6.95 + (i / dust.length) * 1.25;
+      tl.to(c, { opacity: 1, duration: .03 }, t0)
+        .to(c, { x: +c.dataset.tx, y: +c.dataset.ty, duration: .5, ease: 'power2.in' }, t0)
+        .to(c, { opacity: 0, duration: .08 }, t0 + .48);
+    });
+    tl.to('#puffs circle', { keyframes: [{ opacity: .38, scale: 1, duration: .5 }, { opacity: 0, scale: 1.5, duration: .7 }], stagger: .25, transformOrigin: '50% 50%' }, 7.1)
+      .to(gms, { '--speck': 1, duration: 1.2, stagger: .05 }, 7.1)
+      .to('#shaker', { rotation: 40, duration: .35, ease: 'power2.out' }, 8.35)
+      .to('#shaker', { x: POUR.shaker.x - 340, y: POUR.shaker.y - 60, rotation: -20, duration: .5, ease: 'power2.in' }, 8.6);
+    // La cuchara revuelve
+    const C = { x: 300, y: 428 }, R = { x: 78, y: 16 };
+    const loop = Array.from({ length: 17 }, (_, k) => { const a = Math.PI * 2 * k / 8; return { x: C.x + Math.cos(a) * R.x, y: C.y + Math.sin(a) * R.y, rotation: 26 + Math.sin(a) * 8, duration: .07 }; });
+    tl.to('#spoon', { opacity: 1, duration: .05 }, 8.7)
+      .to('#spoon', { x: C.x + R.x, y: C.y - 40, rotation: 26, duration: .45, ease: 'power2.out' }, 8.7)
+      .to('#spoon', { y: C.y, duration: .2, ease: 'power1.in' }, 9.15)
+      .to('.spoon-chamoy', { opacity: .9, duration: .3 }, 9.3)
+      .to('#spoon', { keyframes: loop }, 9.35);
+    gms.forEach((g, i) => tl.to(g, { keyframes: [{ x: (i % 2 ? 14 : -14), rotation: (i % 2 ? 40 : -40), duration: .3 }, { x: (i % 2 ? -10 : 10), rotation: (i % 2 ? -25 : 25), duration: .3 }, { x: 0, rotation: 0, duration: .3 }] }, 9.4 + (i % 4) * .05));
+    tl.to('#spoon', { x: 760, y: -140, rotation: 48, duration: .55, ease: 'power2.in' }, 10.55)
+      .to('#spoon', { opacity: 0, duration: .05 }, 11.05);
+
+    // 4. Directo a tu bolsa
+    const T4 = 11.1, move = { x: -82, y: 40 };
+    const bagC = { x: 430, y: 240 }, mouthY = bagC.y - 160 * .78;
+    tl.to('#bowlAll', { x: move.x, y: move.y, duration: .6, ease: 'power2.inOut' }, T4)
+      .to('#pbag', { y: -60, duration: .75, ease: 'back.out(1.3)' }, T4 + .15)
+      .to('#mouth', { scaleY: 1, duration: .25, ease: 'back.out(2)' }, T4 + .8);
     gms.forEach((g, i) => {
       const h = HEAP[i];
-      tl.to(g, { keyframes: [{ x: (300 - h[1]) * .5, y: -180 - (i % 3) * 30, duration: .3, ease: 'power2.out' }, { x: 300 - h[1], y: 168 - h[2], scale: .25, opacity: 0, duration: .3, ease: 'power2.in' }] }, 8.7 + i * .05);
+      const tx = bagC.x - move.x - h[1] + (i % 3 - 1) * 18, ty = mouthY - move.y - h[2];
+      tl.to(g, { keyframes: [
+        { x: tx * .5, y: ty - 34 - (i % 3) * 16, rotation: (i % 2 ? 1 : -1) * 200, duration: .3, ease: 'power2.out' },
+        { x: tx, y: ty + 4, scale: .55, rotation: (i % 2 ? 1 : -1) * 360, duration: .26, ease: 'power2.in' },
+        { y: ty + 40, scale: .35, opacity: 0, duration: .12 }
+      ] }, T4 + 1.05 + i * .08);
     });
-    tl.to('#stamp', { scale: 1, rotation: 10, duration: .6, ease: 'back.out(3)' }, 9.6)
-      .to('#sparks use', { scale: 1, duration: .4, stagger: .08, ease: 'back.out(3)' }, 9.7)
-      .to({}, { duration: .6 }, 10.2);
+    tl.to('#pbag', { keyframes: [{ y: -54, duration: .1 }, { y: -60, duration: .1 }], repeat: 3 }, T4 + 1.4)
+      .to('#bowlAll', { y: move.y + 300, opacity: 0, duration: .6, ease: 'power2.in' }, T4 + 2.2)
+      .to('#pbag', { x: 0, y: 20, scale: 1, duration: .7, ease: 'power2.inOut' }, T4 + 2.45)
+      .to('#bagshadow', { opacity: 1, duration: .5 }, T4 + 2.7)
+      .to('#slider', { opacity: 1, duration: .05 }, T4 + 3.15)
+      .to('#zip', { strokeDashoffset: 0, duration: .45, ease: 'power1.inOut' }, T4 + 3.15)
+      .to('#slider', { attr: { x: 86 }, duration: .45, ease: 'power1.inOut' }, T4 + 3.15)
+      .to('#mouth', { scaleY: 0, duration: .4, ease: 'power2.in' }, T4 + 3.15)
+      .to('#pbag', { keyframes: [{ rotation: -7, duration: .1 }, { rotation: 6, duration: .1 }, { rotation: -4, duration: .1 }, { rotation: 0, duration: .1 }] }, T4 + 3.65)
+      .to('#stamp', { scale: 1, rotation: 10, duration: .5, ease: 'back.out(3)' }, T4 + 3.85)
+      .to('#sparks use', { scale: 1, rotation: 90, duration: .45, stagger: .06, ease: 'back.out(3)' }, T4 + 3.95)
+      .to({}, { duration: .7 }, T4 + 4.4);
 
-    const marks = [0, 2.2, 5.4, 8.6];
+    const marks = [0, 2.4, 5.9, T4];
     const total = tl.duration();
     let cur = 0;
     ScrollTrigger.create({
-      trigger: '#asi', start: 'top top', end: () => '+=' + window.innerHeight * 3.4,
-      pin: '.process-pin', scrub: .6, animation: tl, anticipatePin: 1,
+      trigger: '#asi', start: 'top top', end: () => '+=' + window.innerHeight * 4.6,
+      pin: '.process-pin', scrub: .8, animation: tl, anticipatePin: 1,
       onUpdate: s => {
         const t = s.progress * total;
         let k = 0; marks.forEach((m, i) => { if (t >= m - .05) k = i; });
