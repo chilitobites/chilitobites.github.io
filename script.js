@@ -1982,7 +1982,8 @@
     const cards = $$('.combo');
     cards.forEach((c, i) => {
       if (i === cards.length - 1) return;
-      gsap.to(c, { scale: .93, filter: 'brightness(.82)', ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top 75%', end: 'top 25%', scrub: true } });
+      // La tarjeta de atrás se encoge un poquito y sube, como un mazo de cartas, sin oscurecerse
+      gsap.fromTo(c, { scale: 1, y: 0 }, { scale: .94, y: -12, ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top 80%', end: 'top 30%', scrub: true } });
     });
     gsap.from('.combos-head > *', { y: 50, opacity: 0, stagger: .1, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: '#combos', start: 'top 70%' } });
     cards.forEach(c => gsap.from($$('.it-in', c), { scale: 0, rotation: -40, stagger: .08, duration: .7, ease: 'back.out(1.8)', scrollTrigger: { trigger: c, start: 'top 75%' } }));

@@ -543,7 +543,7 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
   min-height: min(56svh, 470px);
   display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden;
   border-radius: 34px; background: var(--cc, var(--red)); color: var(--ct, var(--cream));
-  box-shadow: 0 -18px 40px -20px rgba(0,0,0,.6);
+  box-shadow: 0 -16px 36px -18px rgba(43,13,9,.45);
   transform-origin: 50% 0;
 }
 .combo-visual { position: relative; display: grid; place-items: center; overflow: hidden; min-height: 240px; }
