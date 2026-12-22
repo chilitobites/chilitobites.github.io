@@ -246,7 +246,7 @@ body.no-scroll { overflow: hidden; }
 }
 .hero-bag {
   position: absolute; left: 50%; top: var(--bag-top, 52%);
-  height: var(--bag-h, 44svh); aspect-ratio: 579 / 900;
+  height: var(--bag-h, 44svh); aspect-ratio: var(--hero-ar, 579 / 900);
   translate: -50% 0;
   z-index: 5;
 }
@@ -256,6 +256,8 @@ body.no-scroll { overflow: hidden; }
   position: absolute; left: 10%; right: 10%; bottom: -6%; height: 8%;
   background: radial-gradient(closest-side, rgba(43,13,9,.45), transparent); border-radius: 50%; z-index: -1;
 }
+.hero.is-tazon .hero-bag img { filter: drop-shadow(0 26px 24px rgba(43,13,9,.5)); }
+.hero.is-tazon .hero-bag-shadow { left: 14%; right: 14%; bottom: -5%; height: 11%; }
 .hero .floaters { z-index: 6; }
 .hero .rib-wrap { z-index: 3; }
 .hero .rib-front { z-index: 6; }

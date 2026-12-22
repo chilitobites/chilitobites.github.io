@@ -28,12 +28,33 @@
 <meta name="twitter:image:alt" content="Bolsa de gomitas enchiladas Chilito Bites encima de las letras GOMITAS ENCHILADAS">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/bolsa-gomitas.webp" as="image">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 <script>
   /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
   document.documentElement.classList.add('js');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+  /* Portada al azar: la bolsa o uno de los tazones, sin repetir la de la última visita.
+     (?portada=ahogadas, por ejemplo, fuerza una) */
+  (function () {
+    var P = ['bolsa', 'enchiladas', 'ahogadas', 'empanizadas', 'acidas'], k = null, last = null;
+    var q = (location.search.match(/[?&]portada=([a-z]+)/) || [])[1];
+    if (P.indexOf(q) >= 0) k = q;
+    else {
+      try { last = localStorage.getItem('chilito-portada'); } catch (e) {}
+      var opts = P.filter(function (x) { return x !== last; });
+      k = opts[Math.floor(Math.random() * opts.length)];
+      try { localStorage.setItem('chilito-portada', k); } catch (e) {}
+    }
+    document.documentElement.setAttribute('data-portada', k);
+    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image';
+    if (k === 'bolsa') l.href = 'img/bolsa-gomitas.webp';
+    else {
+      l.href = 'img/tazon-' + k + '.webp';
+      l.setAttribute('imagesrcset', 'img/tazon-' + k + '-800.webp 800w, img/tazon-' + k + '.webp 1100w');
+      l.setAttribute('imagesizes', '(max-width: 760px) 94vw, 48vw');
+    }
+    document.head.appendChild(l);
+  })();
   /* Por si algo falla, la portada se muestra igual a los 3 segundos */
   setTimeout(function () { var h = document.querySelector('.hero'); if (h) h.classList.add('laid'); }, 3000);
 </script>
@@ -115,7 +136,7 @@
 
     <div class="hero-bag">
       <div class="hero-bag-in">
-        <img src="img/bolsa-gomitas.webp" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900">
+        <img id="hero-img" src="img/bolsa-gomitas.webp" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900">
         <span class="hero-bag-shadow" aria-hidden="true"></span>
       </div>
     </div>
@@ -363,6 +384,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=14"></script>
+<script src="script.js?v=15"></script>
 </body>
 </html>

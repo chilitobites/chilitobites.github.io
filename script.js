@@ -399,7 +399,8 @@
   let heroBox = null, slideBox = null;
   // Contorno real de la bolsa en la foto: [alto, borde izquierdo, borde derecho], de 0 a 1
   const OUT = [[0,.1934,.7081],[.0033,.0622,.8342],[.0067,.038,.9551],[.0111,.0276,.9655],[.0167,.019,.9741],[.0244,0,.9827],[.0333,.0035,.9931],[.0444,0,1],[.0611,.0069,.9948],[.0833,0,.9965],[.1111,0,1],[.1667,0,1],[.2222,.0035,.9931],[.3333,.0138,.9862],[.4444,.0207,.9758],[.5556,.0311,.9689],[.6667,.0397,.9603],[.7778,.0466,.9534],[.8667,.0535,.9499],[.9222,.057,.943],[.9556,.0984,.8946],[.9778,.2625,.7599],[.9889,.3575,.7064],[1,.5112,.6045]];
-  const outlineAt = (v, O = OUT) => {
+  const outlineAt = (v, O) => {
+    O = O || OUT;
     if (v <= 0) return [O[0][1], O[0][2]];
     for (let i = 1; i < O.length; i++) if (v <= O[i][0]) { const a = O[i - 1], b = O[i], k = (v - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
     const l = O[O.length - 1]; return [l[1], l[2]];
@@ -423,7 +424,28 @@
     }
     return [a, b];
   };
-  const bagExt = ang => { const P = bagPoly({ cx: 0, cy: 0, bw: RATIO, bh: 1, ang }); return [Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))]; };
+  const bagExt = (ang, out = null, ratio = RATIO) => { const P = bagPoly({ cx: 0, cy: 0, bw: ratio, bh: 1, ang, out }); return [Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[1]))]; };
+  // Portada: la bolsa o uno de los tazones, al azar (lo escoge el <head> antes de pintar).
+  // top: dónde arranca respecto a las letras de ENCHILADAS [celular, compu]; wide: ancho máximo [celular, compu].
+  const PORTADA = (() => {
+    const k = document.documentElement.dataset.portada, t = TAZON[k];
+    if (!t) return { key: 'bolsa', ratio: RATIO, out: null, tilt: 11, top: [.7, .56], wide: [.8, .5], band: [.47, .975] };
+    return { key: k, ratio: t.w / t.h, out: t.out, tilt: 7, top: [.9, .6], wide: [.94, .48], band: [.44, .95] };
+  })();
+  (() => {
+    const hero = $('.hero'), img = $('#hero-img');
+    if (!hero || !img || PORTADA.key === 'bolsa') return;
+    const t = TAZON[PORTADA.key], g = GOMITAS.find(x => x.key === PORTADA.key);
+    hero.classList.add('is-tazon');
+    hero.style.setProperty('--tilt', PORTADA.tilt + 'deg');
+    hero.style.setProperty('--hero-ar', `${t.w} / ${t.h}`);
+    img.width = t.w; img.height = t.h;
+    img.sizes = '(max-width: 760px) 94vw, 48vw';
+    img.srcset = `img/tazon-${PORTADA.key}-800.webp 800w, img/tazon-${PORTADA.key}.webp 1100w`;
+    img.src = `img/tazon-${PORTADA.key}.webp`;
+    img.alt = `Tazón de ${g.n.toLowerCase()} Chilito Bites`;
+  })();
+
   // Dónde quedan el techo y la base de las mayúsculas dentro de cada letra
   const capK = () => {
     try {
@@ -442,7 +464,7 @@
     const copy = $('.hero-copy'), lines = $$('.hero-title .fit'), l2 = lines[1];
     const chars2 = $('.chars', l2), gapEl = $('.ch-gap', l2), ch1 = $$('.ch', lines[0]), ch2 = $$('.ch', l2);
     const ang = (parseFloat(getComputedStyle(hero).getPropertyValue('--tilt')) || 0) * Math.PI / 180;
-    const [e0, e1] = bagExt(ang), K = capK();
+    const [e0, e1] = bagExt(ang, PORTADA.out, PORTADA.ratio), K = capK();
     const fs0 = parseFloat(l2.style.getPropertyValue('--fs')) || parseFloat(getComputedStyle(l2).fontSize);
     const setFs = fs => lines.forEach(l => l.style.setProperty('--fs', fs.toFixed(1) + 'px'));
     hero.classList.remove('compact', 'tuck'); copy.style.maxWidth = '';
@@ -451,7 +473,7 @@
     const portrait = W < 760 || H > W * 1.05;
     const mb = Math.max(20, H * .03), gap = Math.max(12, H * .022);
     const lineM = fs => { const r1 = elRect(ch1[0], hero), r2 = elRect(ch2[0], hero); return { top1: r1[1] + K.top * fs, top2: r2[1] + K.top * fs, base2: r2[1] + K.base * fs }; };
-    const bagFrom = (yTop, yBot, maxH) => { const bh = Math.max(140, Math.min((yBot - yTop) / (e1 - e0), maxH)); return { cx: W / 2, cy: yTop - bh * e0, bw: bh * RATIO, bh, ang }; };
+    const bagFrom = (yTop, yBot, maxH) => { const bh = Math.max(140, Math.min((yBot - yTop) / (e1 - e0), maxH)); return { cx: W / 2, cy: yTop - bh * e0, bw: bh * PORTADA.ratio, bh, ang, out: PORTADA.out }; };
     // Arma la bolsa entre yTop y el fondo. Si el texto de la izquierda choca con ella, primero se angosta;
     // si no alcanza, la bolsa termina encima del texto. También deja un carril libre para la cinta
     // entre las letras y el texto (si falta, se esconde el párrafo largo).
@@ -461,16 +483,22 @@
       let compact = false;
       setCompact(false);
       if (!portrait && elRect(copy, hero)[1] - laneTop < lane) { compact = true; setCompact(true); }
-      let Bt = bagFrom(yTop, H - mb, maxH), cp = elRect(copy, hero), [xa] = bagSpan(bagPoly(Bt), cp[1] - 12, H);
-      if (xa !== Infinity && xa <= cp[2] + 16) {
-        const maxW = xa - 28 - cp[0];
-        let fixed = false;
-        if (!portrait && maxW >= 210) {
-          setCompact(true, maxW); cp = elRect(copy, hero); [xa] = bagSpan(bagPoly(Bt), cp[1] - 12, H);
-          fixed = xa === Infinity || xa > cp[2] + 16;
-          if (!fixed) setCompact(compact);
+      const clear = T => { const c = elRect(copy, hero), [x] = bagSpan(bagPoly(T), c[1] - 12, H); return x === Infinity || x > c[2] + 16; };
+      let Bt = bagFrom(yTop, H - mb, maxH);
+      if (!clear(Bt)) {
+        // Encima del texto (arriba de él) o, si así queda más grande, un poco más chica al lado del texto angosto
+        const above = bagFrom(yTop, elRect(copy, hero)[1] - gap, maxH);
+        let side = null;
+        if (!portrait) {
+          for (let k = 1; k >= .5 && !side; k -= .05) {
+            const T = bagFrom(yTop, H - mb, maxH * k);
+            if (T.bh <= above.bh) break;
+            setCompact(compact);
+            const c = elRect(copy, hero), [x] = bagSpan(bagPoly(T), c[1] - 12, H), maxW = x - 28 - c[0];
+            if (maxW >= 200) { setCompact(true, maxW); if (clear(T)) side = T; }
+          }
         }
-        if (!fixed) Bt = bagFrom(yTop, elRect(copy, hero)[1] - gap, maxH);
+        if (side) Bt = side; else { setCompact(compact); Bt = bagFrom(yTop, elRect(copy, hero)[1] - gap, maxH); }
       }
       return { Bt, short: portrait ? 0 : Math.max(0, lane - (elRect(copy, hero)[1] - laneTop)) };
     };
@@ -482,8 +510,8 @@
     let f = fs0;
     for (let it = 0; it < 6; it++) {
       setFs(f);
-      const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, (portrait ? W * .8 : W * .5) / RATIO);
-      const r = fitBag(m.top2 + capH * (portrait ? .7 : .56), mh, m.base2);
+      const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, W * PORTADA.wide[portrait ? 0 : 1] / PORTADA.ratio);
+      const r = fitBag(m.top2 + capH * PORTADA.top[portrait ? 0 : 1], mh, m.base2);
       B = r.Bt;
       if (r.short <= 0 || f < fs0 * .6) break;
       f *= 1 - r.short / (1.6 * f) - .01;
@@ -738,7 +766,7 @@
     const leftBottom = (cp && cp[2] > B.cx - B.bw ? cp[1] : H * .9) - rw * 1.6;
     const rightTop = Math.max(below, badge && badge[3] < B.cy ? badge[3] + rw * 1.2 : 0);
     const rightBottom = (foot ? foot[1] : badge && badge[1] > B.cy ? badge[1] : cp ? cp[1] : H * .9) - rw * 1.6;
-    return { W, H, w, rw, bag: B, band: [.47, .975], avoid, avoidFront: [T], inY: [[below, leftBottom]], outY: [[rightTop, rightBottom]], tall: B.bh * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+    return { W, H, w, rw, bag: B, band: PORTADA.band, avoid, avoidFront: [T], inY: [[below, leftBottom]], outY: [[rightTop, rightBottom]], tall: B.bh * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
   // Cada sabor
