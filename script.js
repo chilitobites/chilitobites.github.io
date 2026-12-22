@@ -441,7 +441,7 @@
     if (gapEl) gapEl.style.setProperty('--gap', '0px');
     chars2.style.translate = '';
     const portrait = W < 760 || H > W * 1.05;
-    const mb = Math.max(24, H * .045), gap = Math.max(12, H * .022);
+    const mb = Math.max(20, H * .03), gap = Math.max(12, H * .022);
     const lineM = fs => { const r1 = elRect(ch1[0], hero), r2 = elRect(ch2[0], hero); return { top1: r1[1] + K.top * fs, top2: r2[1] + K.top * fs, base2: r2[1] + K.base * fs }; };
     const bagFrom = (yTop, yBot, maxH) => { const bh = Math.max(140, Math.min((yBot - yTop) / (e1 - e0), maxH)); return { cx: W / 2, cy: yTop - bh * e0, bw: bh * RATIO, bh, ang }; };
     // Arma la bolsa entre yTop y el fondo. Si el texto de la izquierda choca con ella, primero se angosta;
@@ -467,48 +467,18 @@
       return { Bt, short: portrait ? 0 : Math.max(0, lane - (elRect(copy, hero)[1] - laneTop)) };
     };
 
-    let B = null, mode = 'tuck', gL = 0, gR = 0;
-    if (!portrait && gapEl) {
-      let f = fs0, fits = false;
-      for (let it = 0; it < 9; it++) {
-        setFs(f);
-        const m = lineM(f), { Bt, short } = fitBag(m.top2 - .2 * f, H * .8, m.base2);
-        const [xa, xb] = bagSpan(bagPoly(Bt), m.top2, m.base2);
-        const pad = .05 * f;
-        gL = W / 2 - xa + pad; gR = xb - W / 2 + pad;
-        const wL = ch2[4].offsetLeft + ch2[4].offsetWidth - ch2[0].offsetLeft, wR = ch2[9].offsetLeft + ch2[9].offsetWidth - ch2[5].offsetLeft;
-        const room = W * .46;
-        let k = Math.min((room - gL) / wL, (room - gR) / wR);
-        if (short > 0) k = Math.min(k, 1 - short / (1.6 * f) - .01);
-        B = Bt;
-        if (k >= 1) { fits = true; break; }
-        if (k <= 0) break;
-        f *= Math.max(.5, k * .995);
-      }
-      if (fits && f >= fs0 * .56 && B.bh >= H * .4) mode = 'split';
-    }
-    if (mode === 'split') {
-      gapEl.style.setProperty('--gap', (gL + gR).toFixed(1) + 'px');
-      chars2.style.translate = (W / 2 - gL - elRect(gapEl, hero)[0]).toFixed(1) + 'px 0';
-    } else {
-      hero.classList.add('tuck');
-      const maxH = H * .62;
-      let f = fs0;
-      for (let it = 0; it < 6; it++) {
-        setFs(f);
-        const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, (portrait ? W * .8 : W * .5) / RATIO);
-        let yTop = m.top2 + capH * .5, short = 0;
-        for (let k = 0; k < 4; k++) {
-          const r = fitBag(yTop, mh, m.base2);
-          B = r.Bt; short = r.short;
-          // El logo de la bolsa siempre queda a la vista, debajo de las letras
-          const logoTop = B.cy - B.bh * .5 + B.bh * .19;
-          if (logoTop >= m.base2 + 4) break;
-          yTop += m.base2 + 4 - logoTop;
-        }
-        if (short <= 0 || f < fs0 * .6) break;
-        f *= 1 - short / (1.6 * f) - .01;
-      }
+    // La bolsa va de ladito ENCIMA de ENCHILADAS: tapa solo la parte de abajo de las letras del centro,
+    // así la palabra se lee completa y la bolsa queda bien grande.
+    let B = null;
+    const mode = 'over', maxH = H * .66;
+    let f = fs0;
+    for (let it = 0; it < 6; it++) {
+      setFs(f);
+      const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, (portrait ? W * .8 : W * .5) / RATIO);
+      const r = fitBag(m.top2 + capH * (portrait ? .7 : .56), mh, m.base2);
+      B = r.Bt;
+      if (r.short <= 0 || f < fs0 * .6) break;
+      f *= 1 - r.short / (1.6 * f) - .01;
     }
     hero.style.setProperty('--bag-top', (B.cy - B.bh / 2).toFixed(1) + 'px');
     hero.style.setProperty('--bag-h', B.bh.toFixed(1) + 'px');
@@ -1867,7 +1837,6 @@
   $$('.final-title .fit').forEach(el => { el.dataset.group = 'final'; el.dataset.maxh = '.2'; });
   $('.antojos-giant .fit').dataset.maxh = '.3';
   splitChars();
-  { const cc = $$('.hero-title .fit')[1].querySelectorAll('.ch'); if (cc[4]) cc[4].insertAdjacentHTML('afterend', '<span class="ch-gap" aria-hidden="true"></span>'); }
   fitAll();
   layout();
   $$('[data-ribbon]').forEach(el => {

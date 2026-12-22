@@ -247,7 +247,7 @@ body.no-scroll { overflow: hidden; }
   position: absolute; left: 50%; top: var(--bag-top, 52%);
   height: var(--bag-h, 44svh); aspect-ratio: 579 / 900;
   translate: -50% 0;
-  z-index: 2;
+  z-index: 5;
 }
 .hero-bag-in { position: relative; width: 100%; height: 100%; }
 .hero-bag img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 30px rgba(43,13,9,.45)); transform: rotate(var(--tilt)); }
@@ -255,17 +255,17 @@ body.no-scroll { overflow: hidden; }
   position: absolute; left: 10%; right: 10%; bottom: -6%; height: 8%;
   background: radial-gradient(closest-side, rgba(43,13,9,.45), transparent); border-radius: 50%; z-index: -1;
 }
-.hero .floaters { z-index: 5; }
+.hero .floaters { z-index: 6; }
 .hero .rib-wrap { z-index: 3; }
-.hero .rib-front { z-index: 5; }
+.hero .rib-front { z-index: 6; }
 .hero-copy {
-  position: absolute; z-index: 6; left: clamp(18px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
+  position: absolute; z-index: 7; left: clamp(18px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
   max-width: 440px; display: grid; gap: 14px;
 }
 .hero-tag { font-family: var(--brand); font-weight: 700; font-size: clamp(28px, 3vw, 40px); line-height: 1; }
 .hero-sub { font-size: 15px; opacity: .9; max-width: 34ch; }
 .badge {
-  position: absolute; z-index: 6; right: clamp(16px, 4vw, 64px); top: calc(var(--hdr) + 6svh);
+  position: absolute; z-index: 7; right: clamp(16px, 4vw, 64px); top: calc(var(--hdr) + 6svh);
   width: clamp(96px, 10vw, 150px); aspect-ratio: 1;
 }
 .badge > svg:first-child { width: 100%; height: 100%; }
@@ -275,7 +275,7 @@ body.no-scroll { overflow: hidden; }
 .badge-txt { font-family: var(--brand); font-weight: 700; font-size: 17px; letter-spacing: 3px; fill: var(--red); }
 .badge-chili { position: absolute; left: 50%; top: 50%; width: 26%; transform: translate(-50%, -50%) rotate(18deg); }
 .hero-foot {
-  position: absolute; z-index: 6; right: clamp(16px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
+  position: absolute; z-index: 7; right: clamp(16px, 4vw, 64px); bottom: clamp(24px, 6svh, 64px);
   display: grid; justify-items: end; gap: 12px;
 }
 .status-pill {
