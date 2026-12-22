@@ -368,8 +368,8 @@
     hero: { coat: { '--speck': .55 }, items: [['worm', 12, 30, 15, -20, 1.2], ['ring', 22, 62, 8, 10, .8], ['bear', 76, 58, 7, 18, 1.1], ['worm', 70, 24, 13, 30, .7], ['chili', 87, 34, 5, 35, .9], ['lime', 8, 50, 8, 0, .6], ['ring', 84, 78, 9, -10, 1.3], ['bear', 30, 82, 6, -25, 1], ['worm', 56, 86, 12, 8, 1.4], ['chili', 36, 22, 4, -30, .5]] },
     enchiladas: { coat: { '--speck': 1 }, items: [['worm', 26, 58, 13, -25, 1.2], ['ring', 72, 72, 9, 0, 1], ['bear', 66, 40, 7, 20, .8], ['chili', 33, 78, 5, -20, 1.1], ['worm', 70, 88, 11, 14, 1.4], ['ring', 30, 36, 6, 0, .6], ['chili', 76, 54, 4, 40, .7]] },
     ahogadas: { coat: { '--chamoy': 1 }, items: [['worm', 28, 62, 13, 20, 1.2], ['bear', 70, 64, 8, -15, 1], ['ring', 66, 36, 7, 0, .7], ['drop', 33, 40, 4, 0, .6], ['drop', 74, 84, 5, 0, 1.3], ['worm', 30, 86, 11, -10, 1.4], ['drop', 62, 22, 3, 0, .5]] },
-    empanizadas: { coat: { '--speck': 1, '--sugar': .0 }, items: [['ring', 28, 60, 9, 0, 1.2], ['worm', 70, 68, 13, -20, 1], ['bear', 32, 34, 6, 12, .7], ['bear', 74, 40, 7, -14, .8], ['spark', 25, 82, 3, 0, 1.3], ['worm', 64, 88, 10, 16, 1.4], ['spark', 76, 26, 2.4, 0, .5]] },
-    acidas: { coat: { '--sugar': 1 }, palette: [['#3fbf5a', '#fff36b'], ['#c6f36b', '#3fbf5a'], ['#ffe066', '#3fbf5a'], ['#00b4d8', '#c6f36b']], items: [['worm', 28, 60, 13, -18, 1.2], ['lime', 72, 70, 8, 0, 1], ['bolt', 32, 34, 3.4, -12, .7], ['ring', 70, 38, 7, 0, .8], ['bolt', 76, 86, 3, 14, 1.3], ['lime', 26, 86, 6, 0, 1.4], ['bear', 64, 22, 5, 10, .5]] },
+    empanizadas: { coat: { '--speck': 1, '--sugar': .0 }, items: [['ring', 28, 60, 9, 0, 1.2], ['worm', 70, 68, 13, -20, 1], ['bear', 32, 34, 6, 12, .7], ['bear', 74, 40, 7, -14, .8], ['spark', 9, 47, 3, 0, 1.3], ['worm', 64, 88, 10, 16, 1.4], ['spark', 76, 26, 2.4, 0, .5]] },
+    acidas: { coat: { '--sugar': 1 }, palette: [['#3fbf5a', '#fff36b'], ['#c6f36b', '#3fbf5a'], ['#ffe066', '#3fbf5a'], ['#00b4d8', '#c6f36b']], items: [['worm', 28, 60, 13, -18, 1.2], ['lime', 72, 70, 8, 0, 1], ['bolt', 32, 34, 3.4, -12, .7], ['ring', 70, 38, 7, 0, .8], ['bolt', 76, 86, 3, 14, 1.3], ['lime', 8, 50, 6, 0, 1.4], ['bear', 64, 22, 5, 10, .5]] },
     fruta: { coat: {}, items: [['lime', 8, 18, 12, 0, 1.2], ['chili', 84, 12, 6, 30, .9], ['mango', 86, 74, 9, 18, 1.3], ['mango', 12, 78, 7, -12, 1], ['drop', 78, 40, 5, 0, .7], ['lime', 90, 96, 8, 0, 1.4]] },
     final: { coat: { '--speck': .5 }, items: [['worm', 10, 70, 13, -20, 1.2], ['ring', 88, 64, 9, 0, 1.1], ['bear', 16, 30, 6, 18, .7], ['chili', 84, 24, 5, 30, .8], ['lime', 6, 46, 6, 0, .6], ['worm', 78, 86, 11, 12, 1.4], ['ring', 26, 90, 6, 0, 1.3]] }
   };
@@ -434,8 +434,15 @@
   })();
   (() => {
     const hero = $('.hero'), img = $('#hero-img');
-    if (!hero || !img || PORTADA.key === 'bolsa') return;
-    const t = TAZON[PORTADA.key], g = GOMITAS.find(x => x.key === PORTADA.key);
+    if (!hero || !img) return;
+    // La bolsa es de gomitas enchiladas; cada tazón es su sabor. "Ver las gomitas" lleva a ese sabor.
+    const gi = Math.max(0, GOMITAS.findIndex(x => x.key === PORTADA.key)), g = GOMITAS[gi];
+    const ver = $('.hero-copy a[href="#gomitas"]');
+    if (ver) { ver.dataset.sabor = gi; ver.setAttribute('aria-label', `Ver las ${g.n.toLowerCase()}`); }
+    if (PORTADA.key === 'bolsa') return;
+    const t = TAZON[PORTADA.key], tag = $('.hero-tag'), sub = $('.hero-sub');
+    if (tag) tag.innerHTML = g.tag.replace('<br>', ' <br>');
+    if (sub) sub.textContent = g.d;
     hero.classList.add('is-tazon');
     hero.style.setProperty('--tilt', PORTADA.tilt + 'deg');
     hero.style.setProperty('--hero-ar', `${t.w} / ${t.h}`);
@@ -1326,7 +1333,13 @@
   /* ---------------------------------------------------------------------
      MENÚ Y NAVEGACIÓN
      --------------------------------------------------------------------- */
-  let lenis = null;
+  let lenis = null, goSlide = null;
+  // Lleva al sabor i de la vitrina (con animaciones, al punto del scroll donde ese sabor ya está quieto)
+  function goSabor(i) {
+    if (goSlide) return goSlide(i);
+    const s = $$('#show .slide')[i];
+    if (s) s.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
+  }
   function goTo(hash) {
     const el = hash === '#inicio' ? document.body : $(hash);
     if (!el) return;
@@ -1352,7 +1365,7 @@
       if (h.length < 2) return;
       e.preventDefault();
       if (!menu.hidden) setMenu(false);
-      goTo(h);
+      if (a.dataset.sabor != null) goSabor(+a.dataset.sabor); else goTo(h);
     });
   }
 
@@ -1774,11 +1787,14 @@
       trigger: '#gomitas', start: 'top 45%', end: () => showST.end + window.innerHeight * .6,
       onToggle: s => { inView = s.isActive; syncRibbons(); }
     });
+    goSlide = i => {
+      const y = showST.start + (T(i) + .05) / tl.duration() * (showST.end - showST.start);
+      const far = Math.abs(y - window.scrollY) > window.innerHeight * 2;
+      if (lenis) lenis.scrollTo(y, { duration: far ? 1.8 : 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
+    };
     $('#show-dots').addEventListener('click', e => {
       const b = e.target.closest('[data-dot]'); if (!b) return;
-      const i = +b.dataset.dot;
-      const y = showST.start + (T(i) + .05) / tl.duration() * (showST.end - showST.start);
-      if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
+      goSlide(+b.dataset.dot);
     });
     gsap.from($$('.ch', slides[0]), { yPercent: 115, duration: .9, stagger: .04, ease: 'expo.out', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
     gsap.from($('.bag-in', slides[0]), { yPercent: 50, rotation: -20, opacity: 0, duration: 1, ease: 'back.out(1.4)', scrollTrigger: { trigger: '#gomitas', start: 'top 75%' } });
