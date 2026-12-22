@@ -125,7 +125,7 @@
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) doc.classList.remove('motion');
   const motion = doc.classList.contains('motion');
-  // Modo navideño: lo prende el <head> del 1 de diciembre al 6 de enero (?navidad=1 o 0 para probar)
+  // Modo navideño: lo prende el <head> del 1 de diciembre al 3 de enero (?navidad=1 o 0 para probar)
   const XMAS = doc.classList.contains('xmas');
   const XT = (location.search.match(/[?&]xt=([a-z,]+)/) || [])[1] || ''; // solo para pruebas de fluidez
   const debounce = (fn, ms = 180) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };

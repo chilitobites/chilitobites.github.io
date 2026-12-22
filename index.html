@@ -28,15 +28,15 @@
 <meta name="twitter:image:alt" content="Tazón de gomitas enchiladas Chilito Bites con luces de Navidad">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 <script>
   /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
   document.documentElement.classList.add('js');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
-  /* Modo navideño: del 1 de diciembre al 6 de enero (?navidad=1 o ?navidad=0 para probar) */
+  /* Modo navideño: del 1 de diciembre al 3 de enero (?navidad=1 o ?navidad=0 para probar) */
   (function () {
     var q = (location.search.match(/[?&]navidad=([01])/) || [])[1], d = new Date(), m = d.getMonth();
-    if (q ? q === '1' : (m === 11 || (m === 0 && d.getDate() <= 6))) document.documentElement.classList.add('xmas');
+    if (q ? q === '1' : (m === 11 || (m === 0 && d.getDate() <= 3))) document.documentElement.classList.add('xmas');
   })();
   /* Portada al azar: la bolsa o uno de los tazones, sin repetir la de la última visita.
      (?portada=ahogadas, por ejemplo, fuerza una) */
@@ -389,6 +389,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=18"></script>
+<script src="script.js?v=19"></script>
 </body>
 </html>
