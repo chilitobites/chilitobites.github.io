@@ -457,7 +457,7 @@
       if (xa !== Infinity && xa <= cp[2] + 16) {
         const maxW = xa - 28 - cp[0];
         let fixed = false;
-        if (!portrait && maxW >= 250) {
+        if (!portrait && maxW >= 210) {
           setCompact(true, maxW); cp = elRect(copy, hero); [xa] = bagSpan(bagPoly(Bt), cp[1] - 12, H);
           fixed = xa === Infinity || xa > cp[2] + 16;
           if (!fixed) setCompact(compact);
