@@ -430,7 +430,7 @@
   const PORTADA = (() => {
     const k = document.documentElement.dataset.portada, t = TAZON[k];
     if (!t) return { key: 'bolsa', ratio: RATIO, out: null, tilt: 11, top: [.7, .56], wide: [.8, .5], band: [.47, .975] };
-    return { key: k, ratio: t.w / t.h, out: t.out, tilt: 7, top: [.9, .6], wide: [.94, .48], band: [.44, .95] };
+    return { key: k, ratio: t.w / t.h, out: t.out, tilt: 7, top: [.9, .6], wide: [.94, .48], band: [.38, .96] };
   })();
   (() => {
     const hero = $('.hero'), img = $('#hero-img');
@@ -677,20 +677,31 @@
     const pickIn = list => { const ok = list.filter(r => r && r[1] >= r[0]); const r = ok.length ? ok[Math.floor(rnd() * ok.length)] : list.find(Boolean); return r[0] + rnd() * Math.max(0, r[1] - r[0]); };
     const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
     let best = null, bestSc = Infinity;
+    // En el tazón la cinta es un listón amarrado: un óvalo en perspectiva, paralelo al borde del vidrio,
+    // que da la vuelta por lo más ancho del tazón (curvas suaves a los lados) y siempre entra y sale
+    // por detrás, para que los cambios de dirección queden escondidos.
+    const bowl = !!B.out;
     for (let t = 0; t < 160 && bestSc > 0; t++) {
       const r0 = rnd();
-      const pat = r0 < .4 ? 'B' : (r0 < .84 || !g.tall) ? 'F' : 'F2';
-      const n = pat === 'F2' ? 2 : 1, sig = pat === 'B' ? -1 : 1;
-      const ro = rw * (.55 + rnd() * .4), rM = B.bw * .47 + ro;
+      // Tazón: primero por detrás (una o dos vueltas); si no cabe limpio, también por delante
+      const pat = bowl ? (t < 120 ? (r0 < .6 || !g.tall ? 'B' : 'B2') : 'F') : r0 < .4 ? 'B' : (r0 < .84 || !g.tall) ? 'F' : 'F2';
+      const n = pat === 'F2' || pat === 'B2' ? 2 : 1, sig = pat[0] === 'B' ? -1 : 1;
+      const ro = rw * (bowl ? .4 + rnd() * .25 : .55 + rnd() * .4), rM = B.bw * .47 + ro;
       const eMin = Math.sqrt(.8 * rM * rw);
-      const sA = pat === 'B' ? rnd() * rw * .3 : rw * (.34 + rnd() * .3), s = sA * (rnd() < .5 ? 1 : -1);
-      const e = sA + eMin * (1 + rnd() * .4);
-      const kap = (rnd() - .5) * .44;
-      const d1 = pat === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3, d2 = pat === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3;
+      const sA = pat === 'B' ? rnd() * rw * (bowl ? .18 : .3) : pat === 'B2' ? rw * (.46 + rnd() * .1) : rw * (.34 + rnd() * .3), s = sA * (rnd() < .5 ? 1 : -1);
+      let e = sA + eMin * (1 + rnd() * .4), yC;
+      if (bowl) {
+        // lados del óvalo justo debajo del borde; el frente cuelga sobre el vidrio sin pasarse del fondo
+        yC = (.4 + rnd() * .09 - .5) * B.bh;
+        e = Math.max(eMin, rM * (.4 + rnd() * .16));
+        e = Math.max(eMin * .92, Math.min(e, (.45 - rw * .7 / B.bh) * B.bh - yC - sA * Math.PI * (n - 1 + (sig > 0 ? 1 : 0))));
+      } else yC = (g.band[0] + (g.band[1] - g.band[0]) * (.15 + rnd() * .7) - .5) * B.bh;
+      const kap = (rnd() - .5) * (bowl ? .16 : .44);
+      const d1 = pat[0] === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3, d2 = pat[0] === 'B' ? (rnd() - .5) * .3 : rnd() * Math.PI / 3;
       const p0 = Math.PI / 2 - d1, p1 = 2 * Math.PI * n + Math.PI / 2 + d2, pm = (p0 + p1) / 2;
-      const yC = (g.band[0] + (g.band[1] - g.band[0]) * (.15 + rnd() * .7) - .5) * B.bh;
       const at = ph => {
-        const Y0 = yC + s * (ph - pm) + sig * e * Math.sin(ph), [hl, hr] = halves(Y0), c = Math.cos(ph);
+        // Bolsa: la cinta se pega a su contorno a cada altura. Tazón: radio del nivel de la vuelta (óvalo de verdad)
+        const lev = yC + s * (ph - pm), Y0 = lev + sig * e * Math.sin(ph), [hl, hr] = halves(bowl ? lev : Y0), c = Math.cos(ph);
         const X = -((c > 0 ? hl : hr) + ro) * c;
         return F.toS(X, Y0 + kap * X);
       };
@@ -702,8 +713,14 @@
       const A0 = sp[0], E0 = [A0[0] + tI[0] * Lx, A0[1] + tI[1] * Lx];
       const yIn = pickIn(g.inY), S1 = [E0[0] - Math.max(60, (E0[0] + 70) * (.35 + rnd() * .35)), yIn];
       const lead = sampleCurve([[Math.min(-70, S1[0] - 90), yIn], S1, E0, A0], 7);
-      const A1 = sp[N], E1 = [A1[0] + tO[0] * Lx, A1[1] + tO[1] * Lx];
-      const yOut = pickIn(g.outY), S2 = [E1[0] + Math.max(60, (W + 70 - E1[0]) * (.35 + rnd() * .35)), yOut];
+      const A1 = sp[N], yOut = pickIn(g.outY);
+      let E1 = [A1[0] + tO[0] * Lx, A1[1] + tO[1] * Lx];
+      if (bowl && sig < 0) {
+        // Tazón: la cinta baja escondida detrás del vidrio y asoma por el lado derecho a la altura donde va a salir
+        const Yl = Math.max(-.06 * B.bh, Math.min(.36 * B.bh, F.toL(B.cx, yOut)[1] + (rnd() - .5) * rw * 2));
+        E1 = F.toS(halves(Yl)[1] + ro * .5, Yl);
+      }
+      const S2 = [E1[0] + Math.max(60, (W + 70 - E1[0]) * (.35 + rnd() * .35)), yOut];
       const tail = sampleCurve([A1, E1, S2, [Math.max(W + 70, S2[0] + 90), yOut]], 7);
       const P = [...lead.slice(0, -1), ...sp, ...tail.slice(1)];
       const front = [...lead.slice(0, -1).map(() => false), ...sf, ...tail.slice(1).map(() => false)];
@@ -725,7 +742,7 @@
         if (front[i] && g.avoidFront.some(r => r && inRect(p, r, rw * .55))) sc++;
         const [X, Y] = F.toL(p[0], p[1]), u = X / B.bw + .5, v = Y / B.bh + .5;
         if (logo && front[i] && D[i] > -rw * .5 && u > logo[0] && u < logo[2] && v > logo[1] && v < logo[3]) sc += 2;
-        if ((isSp[i] || front[i]) && D[i] > -rw * 1.5 && (v < g.band[0] - .02 || v > g.band[1] + .02)) sc++;
+        if ((bowl ? front[i] : isSp[i] || front[i]) && D[i] > -rw * 1.5 && (v < g.band[0] - .02 || v > g.band[1] + .02)) sc++;
         if (i > 1 && i < P.length - 2) {
           const a = P[i - 2], b = P[i + 2], la = dist(a, p), lb = dist(p, b), lc = dist(a, b);
           const ar = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (b[0] - a[0]) * (p[1] - a[1])) / 2;
@@ -795,7 +812,7 @@
     const outY = portrait || !buy ? [[below, (info ? info[1] : buy ? buy[1] : H * .8) - rw * 1.6]]
       : [[below, buy[1] - rw * 1.6], [buy[3] + rw * 1.6, H - 110]];
     // La cinta se enreda en el vidrio del tazón, debajo del borde
-    return { W, H, w, rw, bag, band: [.44, .95], avoid, avoidFront: [wr], inY, outY, tall: h * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+    return { W, H, w, rw, bag, band: [.38, .96], avoid, avoidFront: [wr], inY, outY, tall: h * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
   // Cierre: baja hasta el centro, donde cae la gota
