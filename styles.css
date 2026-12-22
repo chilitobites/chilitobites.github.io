@@ -835,3 +835,54 @@ html:not(.motion) .dulces { overflow: hidden; }
 /* Portada en pantallas medianas: texto más corto para dejarle espacio a la bolsa */
 .hero.compact .hero-sub { display: none; }
 .hero.compact .hero-copy .btns .btn { padding: 12px 18px; }
+
+/* ==========================================================================
+   NAVIDAD (del 1 de diciembre al 6 de enero). Todo en los colores de la marca.
+   ========================================================================== */
+.xmas { --hdr: 86px; }
+/* Luces colgando del menú */
+.xlights {
+  position: fixed; z-index: 50; left: 42px; right: 42px; top: 67px; height: 26px; pointer-events: none;
+  transition: transform .45s var(--ease);
+}
+.nav.hide + .xlights { transform: translateY(-110px); }
+.xlights svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.xlights i {
+  position: absolute; width: 8px; height: 12px; margin-left: -4px;
+  border-radius: 50% 50% 48% 48% / 40% 40% 60% 60%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 14%, var(--c) 40%);
+  box-shadow: inset -1.5px -2px 0 rgba(0,0,0,.2);
+}
+.xlights i::before { content: ""; position: absolute; left: 1.5px; top: -3px; width: 5px; height: 4px; border-radius: 1px; background: #2b0d09; }
+.xlights i::after {
+  content: ""; position: absolute; left: 50%; top: 55%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 75%, transparent), transparent);
+  opacity: .8;
+}
+@media (pointer: fine) and (min-width: 901px) {
+  .motion .xlights i::after { animation: twinkle 2.4s ease-in-out var(--d, 0s) infinite alternate; will-change: opacity; }
+}
+@keyframes twinkle { 0% { opacity: .95; } 60% { opacity: .55; } 100% { opacity: .15; } }
+/* Gorros de Papá Noel */
+.xmas .nav-logo { position: relative; }
+.xhat { position: absolute; pointer-events: none; overflow: visible; }
+.xhat-logo { width: 25px; left: 31px; top: -8px; rotate: 16deg; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.xmas .badge-chili { overflow: visible; }
+/* Cinta de bastón de caramelo */
+.rib-s { fill: none; stroke: var(--rib-s, #c42a1f); stroke-linecap: butt; stroke-linejoin: round; }
+/* Copitos en las cintas de palabras */
+.xsep { width: .62em; height: .62em; display: inline-block; vertical-align: .02em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M30.0 30.0L30.0 4.0M30.0 12.0L24.0 6.0M30.0 12.0L36.0 6.0M30.0 21.0L23.0 16.0M30.0 21.0L37.0 16.0M30.0 30.0L52.5 17.0M45.6 21.0L47.8 12.8M45.6 21.0L53.8 23.2M37.8 25.5L38.6 16.9M37.8 25.5L45.6 29.1M30.0 30.0L52.5 43.0M45.6 39.0L53.8 36.8M45.6 39.0L47.8 47.2M37.8 34.5L45.6 30.9M37.8 34.5L38.6 43.1M30.0 30.0L30.0 56.0M30.0 48.0L36.0 54.0M30.0 48.0L24.0 54.0M30.0 39.0L37.0 44.0M30.0 39.0L23.0 44.0M30.0 30.0L7.5 43.0M14.4 39.0L12.2 47.2M14.4 39.0L6.2 36.8M22.2 34.5L21.4 43.1M22.2 34.5L14.4 30.9M30.0 30.0L7.5 17.0M14.4 21.0L6.2 23.2M14.4 21.0L12.2 12.8M22.2 25.5L14.4 29.1M22.2 25.5L21.4 16.9' stroke='%23f2d29b' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / contain no-repeat; }
+.tape-b .xsep { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M30.0 30.0L30.0 4.0M30.0 12.0L24.0 6.0M30.0 12.0L36.0 6.0M30.0 21.0L23.0 16.0M30.0 21.0L37.0 16.0M30.0 30.0L52.5 17.0M45.6 21.0L47.8 12.8M45.6 21.0L53.8 23.2M37.8 25.5L38.6 16.9M37.8 25.5L45.6 29.1M30.0 30.0L52.5 43.0M45.6 39.0L53.8 36.8M45.6 39.0L47.8 47.2M37.8 34.5L45.6 30.9M37.8 34.5L38.6 43.1M30.0 30.0L30.0 56.0M30.0 48.0L36.0 54.0M30.0 48.0L24.0 54.0M30.0 39.0L37.0 44.0M30.0 39.0L23.0 44.0M30.0 30.0L7.5 43.0M14.4 39.0L12.2 47.2M14.4 39.0L6.2 36.8M22.2 34.5L21.4 43.1M22.2 34.5L14.4 30.9M30.0 30.0L7.5 17.0M14.4 21.0L6.2 23.2M14.4 21.0L12.2 12.8M22.2 25.5L14.4 29.1M22.2 25.5L21.4 16.9' stroke='%23fff1d6' stroke-width='4.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
+/* Nieve (solo transform: la mueve el compositor) */
+.xsnow { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.xsnow i {
+  position: absolute; top: -12px; border-radius: 50%; animation-fill-mode: backwards;
+  background: radial-gradient(circle, #fff 0 35%, rgba(255,250,240,.75) 55%, rgba(255,250,240,0) 72%);
+  will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes xfall0 { from { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(14px, 28vh, 0); } 50% { transform: translate3d(-6px, 56vh, 0); } 75% { transform: translate3d(12px, 84vh, 0); } to { transform: translate3d(0, 112vh, 0); } }
+@keyframes xfall1 { from { transform: translate3d(0, 0, 0); } 25% { transform: translate3d(-12px, 28vh, 0); } 50% { transform: translate3d(8px, 56vh, 0); } 75% { transform: translate3d(-14px, 84vh, 0); } to { transform: translate3d(0, 112vh, 0); } }
+@keyframes xfall2 { from { transform: translate3d(0, 0, 0); } 33% { transform: translate3d(20px, 37vh, 0); } 66% { transform: translate3d(-10px, 74vh, 0); } to { transform: translate3d(6px, 112vh, 0); } }
+@keyframes xfade { from { opacity: 0; } to { opacity: 1; } }
+.xmsg { font-family: var(--brand); font-weight: 700; font-size: 16px; color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .xsnow { display: none; } }

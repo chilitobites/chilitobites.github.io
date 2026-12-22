@@ -125,6 +125,10 @@
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) doc.classList.remove('motion');
   const motion = doc.classList.contains('motion');
+  // Modo navideño: lo prende el <head> del 1 de diciembre al 6 de enero (?navidad=1 o 0 para probar)
+  const XMAS = doc.classList.contains('xmas');
+  const XT = (location.search.match(/[?&]xt=([a-z,]+)/) || [])[1] || ''; // solo para pruebas de fluidez
+  const debounce = (fn, ms = 180) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
   if (hasGsap) {
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
@@ -274,6 +278,51 @@
     <symbol id="spark" viewBox="0 0 40 40"><path d="M20 0C22 13 27 18 40 20C27 22 22 27 20 40C18 27 13 22 0 20C13 18 18 13 20 0Z" fill="currentColor"/></symbol>
     <symbol id="bolt" viewBox="0 0 40 70"><path d="M24 0L4 40h14l-6 30L36 26H21L28 0Z" fill="#fff1d6" stroke="#1c2c14" stroke-width="3" stroke-linejoin="round"/></symbol>
 
+    <!-- Navidad -->
+    <symbol id="x-hat" viewBox="0 0 100 84" overflow="visible">
+      <path d="M10 62C12 36 30 12 58 8C74 6 86 13 92 27C84 23 75 24 71 30C79 40 85 51 88 62Z" fill="#c42a1f"/>
+      <path d="M58 26C68 36 76 49 80 62H88C85 50 79 39 71 30C67 28 62 27 58 26Z" fill="#8f1812" opacity=".5"/>
+      <path d="M22 52C26 36 36 22 52 14" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <circle cx="90" cy="30" r="10.5" fill="#fff7ea"/><circle cx="87" cy="27" r="4" fill="#fff" opacity=".8"/>
+      <rect x="3" y="56" width="94" height="22" rx="11" fill="#fff7ea"/>
+      <path d="M9 72C36 76 64 76 91 72" stroke="#e6cfa6" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="x-orn" viewBox="0 0 60 78" overflow="visible">
+      <circle cx="30" cy="6" r="4.5" fill="none" stroke="#d8b46a" stroke-width="2.5"/>
+      <rect x="22" y="9" width="16" height="10" rx="2.5" fill="#d8b46a"/><rect x="22" y="15" width="16" height="2.5" fill="#a9823f"/>
+      <circle cx="30" cy="48" r="28" style="fill:var(--a,#c42a1f)"/>
+      <path d="M3 42C20 50 40 50 57 42L58 52C40 60 20 60 2 52Z" style="fill:var(--b,#f2d29b)" opacity=".95"/>
+      <circle cx="16" cy="47" r="2.6" style="fill:var(--a,#c42a1f)"/><circle cx="30" cy="49" r="2.6" style="fill:var(--a,#c42a1f)"/><circle cx="44" cy="47" r="2.6" style="fill:var(--a,#c42a1f)"/>
+      <circle cx="30" cy="48" r="28" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="3"/>
+      <path d="M30 76A28 28 0 0 0 58 48" stroke="rgba(0,0,0,.14)" stroke-width="9" fill="none"/>
+      <ellipse cx="19" cy="33" rx="5.5" ry="9" fill="#fff" opacity=".5" transform="rotate(35 19 33)"/>
+    </symbol>
+    <symbol id="x-cane" viewBox="0 0 54 116" overflow="visible">
+      <path d="M15 108V36a16 16 0 0 1 32 0v8" stroke="#8f1812" stroke-opacity=".55" stroke-width="16" stroke-linecap="round" fill="none"/>
+      <path d="M15 108V36a16 16 0 0 1 32 0v8" stroke="#fff7ea" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M15 108V36a16 16 0 0 1 32 0v8" stroke="#c42a1f" stroke-width="12" stroke-dasharray="7 8" fill="none"/>
+      <path d="M11 100V38" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="x-star" viewBox="0 0 60 58" overflow="visible">
+      <path d="M30 2l8 17 18.6 2.4-13.6 12.9 3.4 18.4L30 43.8 13.6 52.7 17 34.3 3.4 21.4 22 19Z" fill="#f2d29b" stroke="#b8904f" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M30 12l4.6 10" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="x-flake" viewBox="0 0 60 60" overflow="visible">
+      <g stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none">
+        <path id="x-arm" d="M30 30V4M30 12l-6-6M30 12l6-6M30 21l-7-5M30 21l7-5"/>
+        <use href="#x-arm" transform="rotate(60 30 30)"/><use href="#x-arm" transform="rotate(120 30 30)"/>
+        <use href="#x-arm" transform="rotate(180 30 30)"/><use href="#x-arm" transform="rotate(240 30 30)"/><use href="#x-arm" transform="rotate(300 30 30)"/>
+      </g>
+    </symbol>
+    <symbol id="x-holly" viewBox="0 0 92 62" overflow="visible">
+      <path d="M44 34C36 22 22 14 6 16C10 20 8 25 4 27C9 29 11 33 9 38C14 37 18 40 19 45C23 41 28 41 32 44C33 39 38 36 44 34Z" fill="#3a5a2c"/>
+      <path d="M44 34C27 30 15 25 7 18" stroke="#2c4722" stroke-width="2" fill="none"/>
+      <path d="M48 34C56 22 70 14 86 16C82 20 84 25 88 27C83 29 81 33 83 38C78 37 74 40 73 45C69 41 64 41 60 44C59 39 54 36 48 34Z" fill="#4b6e3b"/>
+      <path d="M48 34C65 30 77 25 85 18" stroke="#2c4722" stroke-width="2" fill="none"/>
+      <circle cx="40" cy="40" r="8" fill="#c42a1f"/><circle cx="53" cy="41" r="8" fill="#b5221b"/><circle cx="46" cy="51" r="8" fill="#d8402a"/>
+      <circle cx="37.5" cy="37.5" r="2.4" fill="#fff" opacity=".6"/><circle cx="50.5" cy="38.5" r="2.4" fill="#fff" opacity=".6"/><circle cx="43.5" cy="48.5" r="2.4" fill="#fff" opacity=".6"/>
+    </symbol>
+
     <symbol id="paleta" viewBox="0 0 100 170">
       <rect x="45" y="96" width="10" height="70" rx="4" fill="#f3e2bd"/>
       <rect x="16" y="8" width="68" height="104" rx="32" style="fill:var(--a,#ff4f6d)"/>
@@ -362,7 +411,8 @@
   }
 
   /* Gomitas flotantes */
-  const SYM = { worm: ['g-worm', 200, 90], ring: ['g-ring', 100, 100], bear: ['g-bear', 100, 120], lime: ['lime', 100, 100], chili: ['chili', 120, 220], drop: ['drop', 60, 80], spark: ['spark', 40, 40], bolt: ['bolt', 40, 70], mango: ['mango', 60, 60] };
+  const SYM = { worm: ['g-worm', 200, 90], ring: ['g-ring', 100, 100], bear: ['g-bear', 100, 120], lime: ['lime', 100, 100], chili: ['chili', 120, 220], drop: ['drop', 60, 80], spark: ['spark', 40, 40], bolt: ['bolt', 40, 70], mango: ['mango', 60, 60],
+    orn: ['x-orn', 60, 78], cane: ['x-cane', 54, 116], star: ['x-star', 60, 58], flake: ['x-flake', 60, 60], holly: ['x-holly', 92, 62] };
   const GUM = [['#ff3d5a', '#ffd23f'], ['#ff7a2e', '#ffe066'], ['#3fbf5a', '#c6f36b'], ['#ffb020', '#ff3d5a'], ['#e8332a', '#3fbf5a'], ['#9b5de5', '#ffd23f'], ['#00b4d8', '#ff4f9a']];
   const PRESETS = {
     hero: { coat: { '--speck': .55 }, items: [['worm', 12, 30, 15, -20, 1.2], ['ring', 22, 62, 8, 10, .8], ['bear', 76, 58, 7, 18, 1.1], ['worm', 70, 24, 13, 30, .7], ['chili', 87, 34, 5, 35, .9], ['lime', 8, 50, 8, 0, .6], ['ring', 84, 78, 9, -10, 1.3], ['bear', 30, 82, 6, -25, 1], ['worm', 56, 86, 12, 8, 1.4], ['chili', 36, 22, 4, -30, .5]] },
@@ -373,18 +423,36 @@
     fruta: { coat: {}, items: [['lime', 8, 18, 12, 0, 1.2], ['chili', 84, 12, 6, 30, .9], ['mango', 86, 74, 9, 18, 1.3], ['mango', 12, 78, 7, -12, 1], ['drop', 78, 40, 5, 0, .7], ['lime', 90, 96, 8, 0, 1.4]] },
     final: { coat: { '--speck': .5 }, items: [['worm', 10, 70, 13, -20, 1.2], ['ring', 88, 64, 9, 0, 1.1], ['bear', 16, 30, 6, 18, .7], ['chili', 84, 24, 5, 30, .8], ['lime', 6, 46, 6, 0, .6], ['worm', 78, 86, 11, 12, 1.4], ['ring', 26, 90, 6, 0, 1.3]] }
   };
+  if (XMAS) {
+    const X = {
+      hero: [['orn', 93, 50, 4.6, 8, 1.1, 30, 73], ['cane', 9, 27, 4, -22, 1.3, 90, 14], ['flake', 71, 13, 3, 0, .6, 9, 14], ['holly', 61, 91, 6, -8, 1.3], ['star', 33, 15, 2.6, 12, .5]],
+      enchiladas: [['orn', 9, 36, 3.8, -8, 1.1], ['flake', 90, 15, 2.8, 0, .7]],
+      ahogadas: [['cane', 8, 38, 3.6, -20, 1.2], ['star', 91, 14, 2.6, 10, .6]],
+      empanizadas: [['orn', 9, 36, 3.8, 6, 1.1], ['holly', 90, 14, 5, 8, .7]],
+      acidas: [['flake', 9, 36, 3, 0, 1], ['orn', 91, 15, 3.4, -6, .7]],
+      final: [['orn', 92, 30, 4.4, 10, 1.1], ['holly', 8, 22, 6, -10, 1.2]]
+    };
+    Object.entries(X).forEach(([k, add]) => {
+      const p = PRESETS[k]; if (!p) return;
+      const keep = p.items.slice(0, Math.max(4, p.items.length - add.length)), out = [];
+      for (let i = 0; i < Math.max(add.length, keep.length); i++) { if (add[i]) out.push(add[i]); if (keep[i]) out.push(keep[i]); }
+      p.items = out;
+    });
+  }
+  // Colores de los adornos: esferas en rojo, verde oscuro y beige de la marca
+  const XPAL = [['#c42a1f', '#f2d29b'], ['#3a5a2c', '#f2d29b'], ['#f2d29b', '#c42a1f'], ['#8f1812', '#fff1d6']];
   function makeFloaters(el, key) {
     const p = PRESETS[key]; if (!p) return;
     const r = rng(key.length * 97 + 13);
     const pal = p.palette || GUM;
     const small = isMobile();
     el.innerHTML = p.items.filter((_, i) => !small || i < 6).map((it, i) => {
-      const [k, x, y, s, rot, depth] = it;
+      const [k, x0, y0, s, rot, depth, mx, my] = it, x = small && mx != null ? mx : x0, y = small && my != null ? my : y0;
       const sym = SYM[k];
-      const c = pal[Math.floor(r() * pal.length)];
+      const c = SYM[k][0].startsWith('x-') ? XPAL[i % XPAL.length] : pal[Math.floor(r() * pal.length)];
       const vars = Object.entries(p.coat).map(([a, b]) => `${a}:${b}`).join(';');
       const size = small ? s * 1.25 : s;
-      return `<span class="fl" data-depth="${depth}" style="left:${x}%;top:${y}%;width:${size}vmin;aspect-ratio:${sym[1]}/${sym[2]};margin:-${(size * sym[2] / sym[1] / 2).toFixed(2)}vmin 0 0 -${(size / 2).toFixed(2)}vmin;rotate:${rot}deg;--a:${c[0]};--b:${c[1]};${vars};--dur:${(4 + r() * 4).toFixed(1)}s;--del:-${(r() * 4).toFixed(1)}s"><svg viewBox="0 0 ${sym[1]} ${sym[2]}"><use href="#${sym[0]}" style="color:${k === 'spark' ? '#ffd9a0' : 'inherit'}"/></svg></span>`;
+      return `<span class="fl" data-depth="${depth}" style="left:${x}%;top:${y}%;width:${size}vmin;aspect-ratio:${sym[1]}/${sym[2]};margin:-${(size * sym[2] / sym[1] / 2).toFixed(2)}vmin 0 0 -${(size / 2).toFixed(2)}vmin;rotate:${rot}deg;--a:${c[0]};--b:${c[1]};${vars};--dur:${(4 + r() * 4).toFixed(1)}s;--del:-${(r() * 4).toFixed(1)}s"><svg viewBox="0 0 ${sym[1]} ${sym[2]}"><use href="#${sym[0]}" style="color:${k === 'spark' ? '#ffd9a0' : k === 'flake' ? '#fff7ea' : 'inherit'}"/></svg></span>`;
     }).join('');
   }
 
@@ -827,17 +895,37 @@
   let ribUid = 0;
   function makeDynRibbon(back, front, geo) {
     const uid = 'ribclip' + (++ribUid);
-    const svg = clip => `<svg class="rib-d" preserveAspectRatio="none">${clip ? `<defs><clipPath id="${uid}" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${uid})">` : '<g>'}<path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/></g></svg>`;
+    const svg = clip => `<svg class="rib-d" preserveAspectRatio="none">${clip ? `<defs><clipPath id="${uid}" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"/></clipPath></defs><g clip-path="url(#${uid})">` : '<g>'}<path class="rib-o" pathLength="1"/><path class="rib-c" pathLength="1"/><path class="rib-h" pathLength="1"/>${XMAS && !XT.includes('nostripes') ? '<path class="rib-s" pathLength="1"/>' : ''}</g></svg>`;
     back.innerHTML = svg(true); if (front) front.innerHTML = svg(false);
     const bp = $$('g > path', back), fp = front ? $$('g > path', front) : [], all = [...bp, ...fp], clipEl = $('clipPath path', back);
     const seed = Math.floor(Math.random() * 1e9);
     const st = { p: 0 };
-    let G = null, R = null, tpl = [], base = [], wts = [], lastKey = '';
+    let G = null, R = null, tpl = [], base = [], wts = [], lastKey = '', sf = 0, son = 0;
+    // Navidad: rayas del bastón, del mismo ancho de la cinta, solo donde la cinta ya está dibujada
+    const stripes = (el, segs) => {
+      const on = [];
+      segs.forEach(([a, b]) => { for (let k = Math.floor(a / sf); k * sf < b; k++) { const s0 = Math.max(a, k * sf), s1 = Math.min(b, k * sf + son); if (s1 - s0 > 1e-5) on.push([s0, s1]); } });
+      if (!on.length) { el.style.visibility = 'hidden'; return; }
+      const arr = [];
+      on.forEach(([a, b], k) => { if (k) arr.push(a - on[k - 1][1]); arr.push(b - a); });
+      arr.push(3);
+      el.style.strokeDasharray = arr.map(v => v.toFixed(5)).join(' ');
+      el.style.strokeDashoffset = `${-on[0][0]}`;
+      el.style.visibility = 'visible';
+    };
+    const isS = el => el.classList.contains('rib-s');
     const render = () => {
       if (!R) return;
       const p = st.p;
-      bp.forEach(el => { el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden'; });
+      bp.forEach(el => {
+        if (isS(el)) return p > .002 ? stripes(el, [[0, p]]) : (el.style.visibility = 'hidden');
+        el.style.strokeDasharray = `${p} 3`; el.style.visibility = p > .002 ? 'visible' : 'hidden';
+      });
       fp.forEach(el => {
+        if (isS(el)) {
+          const segs = R.fronts.map(([a, b]) => [a, Math.min(b, p)]).filter(([a, b]) => b - a > .001);
+          return segs.length ? stripes(el, segs) : (el.style.visibility = 'hidden');
+        }
         const e = el.classList.contains('rib-o') ? .004 : 0;
         const segs = R.fronts.map(([a, b]) => { const done = p >= b; return [a + e, Math.min(b - (done ? e : 0), p)]; }).filter(([a, b]) => b - a > .001);
         if (!segs.length) { el.style.visibility = 'hidden'; return; }
@@ -855,10 +943,22 @@
       const key = JSON.stringify(G, (k, v) => typeof v === 'number' ? Math.round(v) : v);
       if (key !== lastKey || !R) { R = G.bag ? buildWrap(G, rng(seed)) : buildRibbon(G, rng(seed)); lastKey = key; }
       [back, front].forEach(wr => wr && $('svg', wr).setAttribute('viewBox', `0 0 ${G.W} ${G.H}`));
-      [bp, fp].forEach(set => set.forEach((el, i) => { el.setAttribute('d', R.d); el.setAttribute('stroke-width', G.w[i]); }));
+      const wOf = el => el.classList.contains('rib-o') ? G.w[0] : el.classList.contains('rib-h') ? G.w[2] : G.w[1];
+      [bp, fp].forEach(set => set.forEach(el => { el.setAttribute('d', R.d); el.setAttribute('stroke-width', wOf(el)); }));
       clipEl.setAttribute('d', R.clip || 'M-4000 -4000H9000V9000H-4000Z');
       back.dataset.fit = R.score == null ? '' : R.score;
       tpl = R.d.split(NUM); base = R.d.match(NUM).map(Number);
+      if (XMAS) {
+        // largo real de la cinta (curvas de Bézier) para que las rayas queden del mismo tamaño en todas
+        let L = 0;
+        for (let j = 2; j + 5 < base.length; j += 6) {
+          const x0 = base[j - 2], y0 = base[j - 1], x3 = base[j + 4], y3 = base[j + 5];
+          const poly = Math.hypot(base[j] - x0, base[j + 1] - y0) + Math.hypot(base[j + 2] - base[j], base[j + 3] - base[j + 1]) + Math.hypot(x3 - base[j + 2], y3 - base[j + 3]);
+          L += (Math.hypot(x3 - x0, y3 - y0) + poly) / 2;
+        }
+        const P = G.rw * 2.7;
+        sf = P / Math.max(L, 1); son = sf * .5;
+      }
       // Cerca de la bolsa la cinta casi no se mece, para que no se despegue
       wts = [];
       for (let i = 0; i < base.length; i += 2) {
@@ -882,6 +982,55 @@
       reset() { if (this.tw) this.tw.kill(); this.tw = null; this.dir = 0; st.p = 0; render(); },
       full() { if (this.tw) this.tw.kill(); st.p = 1; render(); }
     };
+  }
+
+  /* Navidad: luces bajo el menú, gorros de Papá Noel, textos y nieve */
+  function navidad() {
+    if (!XMAS) return;
+    const hat = cls => `<svg class="${cls}" viewBox="0 0 100 84" aria-hidden="true" focusable="false"><use href="#x-hat"/></svg>`;
+    const logo = $('.nav-logo'); if (logo) logo.insertAdjacentHTML('beforeend', hat('xhat xhat-logo'));
+    const bc = $('.badge-chili'); if (bc) bc.insertAdjacentHTML('beforeend', '<use href="#x-hat" x="28" y="-20" width="74" height="62" transform="rotate(10 65 12)"/>');
+    const bt = $('.badge-txt textPath'); if (bt) bt.textContent = 'FELIZ NAVIDAD ✦ CHILITO BITES ✦ PASTO ✦ ';
+    const k = $('.hero-copy .kicker'); if (k && k.lastChild) k.lastChild.textContent = 'Feliz Navidad desde Pasto';
+    const m = $('.foot .muted'); if (m) m.insertAdjacentHTML('beforebegin', '<p class="xmsg">¡Feliz Navidad y un 2027 bien picante!</p>');
+    // Instalación de luces colgando del menú
+    const nav = $('#nav');
+    if (nav && !XT.includes('nolights')) {
+      // Van fuera del menú (que tiene desenfoque), para que su brillo no obligue a recalcularlo
+      const box = document.createElement('div'); box.className = 'xlights'; box.setAttribute('aria-hidden', 'true'); nav.after(box);
+      const COLS = ['#e8402f', '#f2d29b', '#6f9a52', '#f6e6c4'];
+      let lastW = 0;
+      const build = () => {
+        const w = Math.round(box.clientWidth); if (!w || w === lastW) return; lastW = w;
+        const n = Math.max(6, Math.round(w / (isMobile() ? 38 : 52))), step = w / n;
+        let d = 'M0 1', bulbs = '';
+        for (let i = 0; i < n; i++) {
+          const sag = 7 + ((i * 7) % 3) * 1.5, xm = i * step + step / 2;
+          d += `Q${xm.toFixed(1)} ${(1 + sag * 2).toFixed(1)} ${((i + 1) * step).toFixed(1)} 1`;
+          bulbs += `<i style="left:${xm.toFixed(1)}px;top:${(1 + sag).toFixed(1)}px;--c:${COLS[i % COLS.length]};--d:-${((i * 0.73) % 2.4).toFixed(2)}s"></i>`;
+        }
+        box.innerHTML = `<svg width="${w}" height="24" viewBox="0 0 ${w} 24"><path d="${d}" fill="none" stroke="#2b0d09" stroke-opacity=".85" stroke-width="1.6"/></svg>${bulbs}`;
+      };
+      build(); addEventListener('resize', debounce(build));
+    }
+  }
+
+  // Nieve hecha con animaciones CSS de transform: las mueve el compositor del navegador,
+  // sin cálculos en cada cuadro, así no le quita fluidez al scroll ni a las animaciones.
+  function nieve() {
+    if (!XMAS || !motion || XT.includes('nosnow')) return;
+    // En celulares muy básicos o con ahorro de datos, sin nieve: primero la fluidez
+    const nav = navigator, lowEnd = (nav.hardwareConcurrency && nav.hardwareConcurrency < 4) || (nav.deviceMemory && nav.deviceMemory < 3) || (nav.connection && nav.connection.saveData);
+    if (lowEnd) return;
+    const box = document.createElement('div'); box.className = 'xsnow'; box.setAttribute('aria-hidden', 'true');
+    const n = isMobile() ? 10 : 26, r = rng(2412);
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const z = r(), size = (3 + z * z * 7).toFixed(1), dur = (16 - z * 8 + r() * 4).toFixed(1);
+      html += `<i style="left:${(r() * 98).toFixed(1)}vw;width:${size}px;height:${size}px;opacity:${(.35 + z * .5).toFixed(2)};animation-duration:${dur}s;animation-delay:-${(r() * dur).toFixed(1)}s;animation-name:xfall${i % 3}"></i>`;
+    }
+    box.innerHTML = html;
+    document.body.appendChild(box);
   }
 
   /* Gotas de chamoy entre secciones */
@@ -1904,6 +2053,7 @@
   buildStage();
 
   $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
+  navidad();
   $$('[data-floaters]').forEach(el => makeFloaters(el, el.dataset.floaters));
   const ribs = { hero: null, slides: [], final: null };
   $$('.hero-title .fit').forEach(el => { el.dataset.group = 'hero'; el.dataset.maxh = '.2'; });
@@ -1922,8 +2072,10 @@
   $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
   $$('.papel').forEach(makePapel);
   $$('[data-tape]').forEach(el => {
-    const words = ['Dulce', 'Ácido', 'Picantico', 'Chamoy', 'Tajín', 'Hecho en Pasto', 'Pica rico'];
-    const one = words.map(w => `<span>${w}</span><span><em>✦</em></span>`).join('');
+    const words = XMAS ? ['Feliz Navidad', 'Dulce', 'Ácido', 'Picantico', 'Regala Chilito Bites', 'Chamoy', 'Tajín', 'Hecho en Pasto']
+      : ['Dulce', 'Ácido', 'Picantico', 'Chamoy', 'Tajín', 'Hecho en Pasto', 'Pica rico'];
+    const sep = XMAS ? '<em><i class="xsep"></i></em>' : '<em>✦</em>';
+    const one = words.map(w => `<span>${w}</span><span>${sep}</span>`).join('');
     el.innerHTML = one + one + one + one;
   });
   $$('[data-wa]').forEach(a => { a.href = waLink('¡Hola, Chilito Bites! 🌶️ Quiero hacer un pedido'); });
@@ -1936,6 +2088,7 @@
   if (motion) {
     intro(heroIn);
     animate();
+    if (XMAS) setTimeout(nieve, 1400);
   } else {
     $('#loader').remove();
     [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.full());
