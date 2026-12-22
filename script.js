@@ -19,7 +19,7 @@
       d: 'Con un toque ligero de chamoy y Tajín: dulce, ácido y picantico en equilibrio.',
       picante: 2, acido: 2,
       o: [['Pequeñas', '100 g', 8000], ['Medianas', '200 g', 16000], ['Grandes', '400 g', 32000]],
-      t: { bg: '#c8321c', ink: '#fff1d6', p1: '#b3281a', p2: '#d84628', p3: '#e5642f', rib: '#fff1d6', ribO: '#4a0f09' }
+      t: { bg: '#b5221b', ink: '#fff1d6', p1: '#a01d17', p2: '#c42f1e', p3: '#cf3a24', rib: '#fff1d6', ribO: '#4a0f09' }
     },
     {
       n: 'Gomitas ahogadas', word: 'AHOGADAS', key: 'ahogadas',
@@ -27,7 +27,7 @@
       d: 'Con abundante chamoy y un toque de Tajín. Textura jugosa y sabor más concentrado.',
       picante: 3, acido: 3,
       o: [['Pequeñas', '100 g', 8500], ['Medianas', '200 g', 16500], ['Grandes', '400 g', 32500]],
-      t: { bg: '#6e1420', ink: '#ffe6cc', p1: '#5e0f1b', p2: '#82192a', p3: '#992334', rib: '#ffb547', ribO: '#2b0408' }
+      t: { bg: '#6e1420', ink: '#fff1d6', p1: '#5e0f1b', p2: '#82192a', p3: '#8f2130', rib: '#f2d29b', ribO: '#2b0408' }
     },
     {
       n: 'Gomitas empanizadas', word: 'EMPANIZADAS', key: 'empanizadas',
@@ -35,7 +35,7 @@
       d: 'Con un toque de chamoy, cubiertas de polvos picantes, tamarindo y Tajín. El sabor más picante.',
       picante: 5, acido: 3,
       o: [['Pequeñas', '100 g', 9500], ['Medianas', '200 g', 18500], ['Grandes', '400 g', 36500]],
-      t: { bg: '#8a3f12', ink: '#fff1d6', p1: '#78350f', p2: '#9b4c1b', p3: '#b46227', rib: '#f6b72e', ribO: '#3a1206' }
+      t: { bg: '#5a2412', ink: '#fff1d6', p1: '#4c1d0e', p2: '#682c17', p3: '#76361f', rib: '#f2d29b', ribO: '#2b0d09' }
     },
     {
       n: 'Gomitas ácidas', word: 'ÁCIDAS', key: 'acidas',
@@ -43,30 +43,38 @@
       d: 'Con abundante superhiperácido, limón, sal y pimienta. Jugosas, intensamente ácidas y cítricas.',
       picante: 1, acido: 5,
       o: [['Pequeñas', '100 g', 8500], ['Medianas', '200 g', 16500], ['Grandes', '400 g', 32500]],
-      t: { bg: '#4d8a1c', ink: '#f8ffe2', p1: '#427a15', p2: '#5a9a22', p3: '#70b02b', rib: '#fff36b', ribO: '#1f3b08' }
+      t: { bg: '#3a5a2c', ink: '#fff1d6', p1: '#314d25', p2: '#436636', p3: '#4d7140', rib: '#fff1d6', ribO: '#1c2c14' }
     }
   ];
 
+  // Fotos de los tazones: tamaño y contorno real [alto, borde izquierdo, borde derecho], de 0 a 1
+  const TAZON = {
+    enchiladas: { w: 1100, h: 774, out: [[0,0.5,0.5],[0.01,0.469,0.516],[0.02,0.458,0.526],[0.035,0.322,0.629],[0.05,0.302,0.639],[0.075,0.225,0.638],[0.1,0.195,0.764],[0.15,0.161,0.836],[0.2,0.137,0.861],[0.25,0.079,0.919],[0.3,0.04,0.957],[0.35,0.016,0.982],[0.4,0.006,0.993],[0.45,0.007,0.993],[0.5,0.015,0.985],[0.55,0.028,0.973],[0.6,0.044,0.956],[0.65,0.066,0.934],[0.7,0.092,0.908],[0.75,0.122,0.879],[0.8,0.156,0.845],[0.85,0.199,0.802],[0.88,0.23,0.772],[0.91,0.269,0.736],[0.94,0.32,0.691],[0.96,0.362,0.654],[0.98,0.415,0.601],[0.99,0.452,0.565],[1,0.5,0.5]] },
+    ahogadas: { w: 1100, h: 872, out: [[0,0.5,0.5],[0.01,0.399,0.43],[0.02,0.377,0.507],[0.035,0.356,0.54],[0.05,0.329,0.669],[0.075,0.297,0.689],[0.1,0.289,0.777],[0.15,0.175,0.835],[0.2,0.144,0.875],[0.25,0.079,0.92],[0.3,0.042,0.96],[0.35,0.016,0.986],[0.4,0.004,0.997],[0.45,0.005,0.997],[0.5,0.013,0.988],[0.55,0.023,0.98],[0.6,0.043,0.961],[0.65,0.065,0.938],[0.7,0.087,0.915],[0.75,0.115,0.888],[0.8,0.148,0.854],[0.85,0.189,0.813],[0.88,0.219,0.782],[0.91,0.256,0.746],[0.94,0.301,0.7],[0.96,0.338,0.662],[0.98,0.393,0.608],[0.99,0.429,0.573],[1,0.5,0.5]] },
+    empanizadas: { w: 1100, h: 789, out: [[0,0.477,0.507],[0.01,0.454,0.546],[0.02,0.445,0.679],[0.035,0.342,0.694],[0.05,0.262,0.702],[0.075,0.234,0.772],[0.1,0.231,0.794],[0.15,0.153,0.809],[0.2,0.092,0.881],[0.25,0.068,0.931],[0.3,0.042,0.964],[0.35,0.018,0.985],[0.4,0.006,0.994],[0.45,0.006,0.992],[0.5,0.013,0.984],[0.55,0.023,0.974],[0.6,0.037,0.959],[0.65,0.057,0.939],[0.7,0.083,0.914],[0.75,0.112,0.884],[0.8,0.147,0.848],[0.85,0.194,0.803],[0.88,0.227,0.77],[0.91,0.266,0.73],[0.94,0.314,0.684],[0.96,0.351,0.646],[0.98,0.402,0.596],[0.99,0.442,0.555],[1,0.5,0.5]] },
+    acidas: { w: 1100, h: 764, out: [[0,0.5,0.5],[0.01,0.422,0.465],[0.02,0.414,0.559],[0.035,0.308,0.678],[0.05,0.295,0.691],[0.075,0.265,0.789],[0.1,0.211,0.807],[0.15,0.135,0.853],[0.2,0.079,0.911],[0.25,0.041,0.951],[0.3,0.016,0.977],[0.35,0.003,0.994],[0.4,0.001,0.999],[0.45,0.008,0.995],[0.5,0.015,0.986],[0.55,0.027,0.975],[0.6,0.048,0.957],[0.65,0.073,0.931],[0.7,0.097,0.906],[0.75,0.126,0.878],[0.8,0.159,0.846],[0.85,0.202,0.804],[0.88,0.231,0.775],[0.91,0.269,0.739],[0.94,0.317,0.692],[0.96,0.359,0.652],[0.98,0.412,0.599],[0.99,0.448,0.563],[1,0.5,0.5]] }
+  };
+
   // Dulces mexicanos. img: foto del producto. dib: dibujo cuando no hay foto. c: color de fondo de la tarjeta.
   const DULCES = [
-    { n: 'Pulparindo', p: 3000, img: 'pulparindo', c: '#ffcf3f', wide: true },
-    { n: 'Lucas panzón', p: 6000, img: 'lucas', c: '#ffd84d' },
-    { n: 'Takis', p: 4500, img: 'takis', c: '#ffcf3f' },
-    { n: 'Lucas muecas', p: 6000, dib: 'dulce', a: '#e8332a', b: '#ffd23f', c: '#7ad3f7' },
-    { n: 'Paleta sandía', p: 1500, dib: 'paleta', a: '#ff4f6d', b: '#3fa34d', c: '#ffe08a' },
-    { n: 'Paleta mango', p: 1500, dib: 'paleta', a: '#ffb020', b: '#e8332a', c: '#9be3c4' },
-    { n: 'Paleta elote', p: 1500, dib: 'paleta', a: '#ffe14d', b: '#e8332a', c: '#f9a8c8' },
-    { n: 'Paleta Miguelito', p: 2500, dib: 'paleta', a: '#e8332a', b: '#8f1812', c: '#ffd23f' },
-    { n: 'Bombónbum Tajín', p: 2000, dib: 'bombon', a: '#e8332a', b: '#3fa34d', c: '#ffe08a' },
-    { n: 'Flechazo', p: 2500, dib: 'bombon', a: '#ff4f9a', b: '#fff1d6', c: '#9be3c4' },
-    { n: 'Gomas mango', p: 4500, dib: 'oso', a: '#ffb020', b: '#e8332a', c: '#f9a8c8' }
+    { n: 'Pulparindo', p: 3000, img: 'pulparindo', c: '#f2d29b', wide: true },
+    { n: 'Lucas panzón', p: 6000, img: 'lucas', c: '#f6e0b6' },
+    { n: 'Takis', p: 4500, img: 'takis', c: '#ecd3a5' },
+    { n: 'Lucas muecas', p: 6000, dib: 'dulce', a: '#e8332a', b: '#ffd23f', c: '#f2d29b' },
+    { n: 'Paleta sandía', p: 1500, dib: 'paleta', a: '#ff4f6d', b: '#3fa34d', c: '#f6e0b6' },
+    { n: 'Paleta mango', p: 1500, dib: 'paleta', a: '#ffb020', b: '#e8332a', c: '#ecd3a5' },
+    { n: 'Paleta elote', p: 1500, dib: 'paleta', a: '#ffe14d', b: '#e8332a', c: '#f2d29b' },
+    { n: 'Paleta Miguelito', p: 2500, dib: 'paleta', a: '#e8332a', b: '#8f1812', c: '#f6e0b6' },
+    { n: 'Bombónbum Tajín', p: 2000, dib: 'bombon', a: '#e8332a', b: '#3fa34d', c: '#ecd3a5' },
+    { n: 'Flechazo', p: 2500, dib: 'bombon', a: '#ff4f9a', b: '#fff1d6', c: '#f2d29b' },
+    { n: 'Gomas mango', p: 4500, dib: 'oso', a: '#ffb020', b: '#e8332a', c: '#f6e0b6' }
   ];
 
   const COMBOS = [
     { n: 'Triple antojo', p: 23000, it: ['1 gomita enchilada de 100 g', '1 gomita ahogada de 100 g', '1 gomita empanizada de 100 g'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
-    { n: 'Doble antojo', p: 31000, it: ['1 gomita ahogada de 200 g', '1 gomita empanizada de 200 g'], cc: '#f6b72e', ct: '#2b0d09', vis: 'doble' },
-    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#c01f63', ct: '#fff1d6', vis: 'mexicano' },
-    { n: 'Antojito explosión', p: 14000, it: ['1 gomita enchilada de 100 g', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#5b2a86', ct: '#fff1d6', vis: 'explosion' }
+    { n: 'Doble antojo', p: 31000, it: ['1 gomita ahogada de 200 g', '1 gomita empanizada de 200 g'], cc: '#f2d29b', ct: '#2b0d09', vis: 'doble' },
+    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#3a5a2c', ct: '#fff1d6', vis: 'mexicano' },
+    { n: 'Antojito explosión', p: 14000, it: ['1 gomita enchilada de 100 g', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#6b3420', ct: '#fff1d6', vis: 'explosion' }
   ];
 
   const FRUTA = {
@@ -85,7 +93,7 @@
   // Frutas y lo que suman al precio
   const FRUTAS = [['Mango', 0], ['Piña', 0], ['Fresa', 0], ['Uva', 2000]];
 
-  // Gomitas para armar tu paquete (precio por confirmar)
+  // Gomitas para armar tu paquete (todas valen lo mismo; el precio se confirma por WhatsApp)
   const PAQUETE = [
     { n: 'Nanos', s: 'Trululu con Nanos', img: 'nanos' },
     { n: 'Tortugas', s: 'Trolli Ninja', img: 'tortugas' },
@@ -98,9 +106,9 @@
 
   const ADICIONES = [
     { n: 'Chamoy', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#7a1420', ico: 'botella', a: '#7a1420' },
-    { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#e9f2d8', img: 'tajin' },
+    { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#f6e0b6', img: 'tajin' },
     { n: 'Tamarindo', o: [['40 g', 4000], ['80 g', 8000], ['120 g', 12000]], c: '#8a4a1c', ico: 'tamarindo' },
-    { n: 'Salsa ácida', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#e6c229', ico: 'botella', a: '#3fa34d' }
+    { n: 'Salsa ácida', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#f2d29b', ico: 'botella', a: '#3a5a2c' }
   ];
   /* ===================================================================== */
 
@@ -264,7 +272,7 @@
     </symbol>
 
     <symbol id="spark" viewBox="0 0 40 40"><path d="M20 0C22 13 27 18 40 20C27 22 22 27 20 40C18 27 13 22 0 20C13 18 18 13 20 0Z" fill="currentColor"/></symbol>
-    <symbol id="bolt" viewBox="0 0 40 70"><path d="M24 0L4 40h14l-6 30L36 26H21L28 0Z" fill="#fff36b" stroke="#1f3b08" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="bolt" viewBox="0 0 40 70"><path d="M24 0L4 40h14l-6 30L36 26H21L28 0Z" fill="#fff1d6" stroke="#1c2c14" stroke-width="3" stroke-linejoin="round"/></symbol>
 
     <symbol id="paleta" viewBox="0 0 100 170">
       <rect x="45" y="96" width="10" height="70" rx="4" fill="#f3e2bd"/>
@@ -391,10 +399,10 @@
   let heroBox = null, slideBox = null;
   // Contorno real de la bolsa en la foto: [alto, borde izquierdo, borde derecho], de 0 a 1
   const OUT = [[0,.1934,.7081],[.0033,.0622,.8342],[.0067,.038,.9551],[.0111,.0276,.9655],[.0167,.019,.9741],[.0244,0,.9827],[.0333,.0035,.9931],[.0444,0,1],[.0611,.0069,.9948],[.0833,0,.9965],[.1111,0,1],[.1667,0,1],[.2222,.0035,.9931],[.3333,.0138,.9862],[.4444,.0207,.9758],[.5556,.0311,.9689],[.6667,.0397,.9603],[.7778,.0466,.9534],[.8667,.0535,.9499],[.9222,.057,.943],[.9556,.0984,.8946],[.9778,.2625,.7599],[.9889,.3575,.7064],[1,.5112,.6045]];
-  const outlineAt = v => {
-    if (v <= 0) return [OUT[0][1], OUT[0][2]];
-    for (let i = 1; i < OUT.length; i++) if (v <= OUT[i][0]) { const a = OUT[i - 1], b = OUT[i], k = (v - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
-    const l = OUT[OUT.length - 1]; return [l[1], l[2]];
+  const outlineAt = (v, O = OUT) => {
+    if (v <= 0) return [O[0][1], O[0][2]];
+    for (let i = 1; i < O.length; i++) if (v <= O[i][0]) { const a = O[i - 1], b = O[i], k = (v - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+    const l = O[O.length - 1]; return [l[1], l[2]];
   };
   // Bolsa girada: de coordenadas de la bolsa (desde su centro) a la pantalla, y al revés
   const bagFrame = B => {
@@ -403,7 +411,7 @@
   };
   const bagPoly = B => {
     const F = bagFrame(B), L = [], R = [];
-    OUT.forEach(([v, a, b]) => { L.push(F.toS((a - .5) * B.bw, (v - .5) * B.bh)); R.push(F.toS((b - .5) * B.bw, (v - .5) * B.bh)); });
+    (B.out || OUT).forEach(([v, a, b]) => { L.push(F.toS((a - .5) * B.bw, (v - .5) * B.bh)); R.push(F.toS((b - .5) * B.bw, (v - .5) * B.bh)); });
     return L.concat(R.reverse());
   };
   // Lo que ocupa la bolsa a lo ancho entre dos alturas
@@ -497,12 +505,14 @@
       const t2 = word.offsetTop + word.offsetHeight + g2;
       const mobile = SW < 900;
       const b2 = mobile ? info.offsetTop - g2 : SH - Math.max(76, SH * .1);
-      let h2 = Math.min(b2 - t2, SH * .56);
+      // Tazones: todos de la misma altura; el más ancho decide cuánto cabe
+      const TR = Math.max(...Object.values(TAZON).map(t => t.w / t.h));
+      let h2 = Math.min(b2 - t2, SH * .5);
       if (!mobile) {
         const half = Math.min(SW / 2 - (info.offsetLeft + info.offsetWidth) - 16, buy.offsetLeft - SW / 2 - 16);
-        h2 = Math.min(h2, half * 2 / RATIO);
-      }
-      h2 = Math.max(h2, 130);
+        h2 = Math.min(h2, half * 2 / TR);
+      } else h2 = Math.min(h2, (SW - 30) / TR);
+      h2 = Math.max(h2, 110);
       const st2 = t2 + Math.max(0, (b2 - t2 - h2) / 2);
       $('#show').style.setProperty('--sbag-top', st2.toFixed(1) + 'px');
       $('#show').style.setProperty('--sbag-h', h2.toFixed(1) + 'px');
@@ -620,14 +630,15 @@
   // pero siempre redondita, sin tapar el logo, los textos ni los botones.
   function buildWrap(g, rnd) {
     const B = g.bag, F = bagFrame(B), rw = g.rw, W = g.W, H = g.H;
-    const halves = Y => { const [a, b] = outlineAt(Y / B.bh + .5); return [(.5 - a) * B.bw, (b - .5) * B.bw]; };
+    const halves = Y => { const [a, b] = outlineAt(Y / B.bh + .5, B.out); return [(.5 - a) * B.bw, (b - .5) * B.bw]; };
     const depth = p => { // qué tan adentro de la bolsa está un punto (negativo = afuera)
       const [X, Y] = F.toL(p[0], p[1]), v = Y / B.bh + .5;
       if (v < 0 || v > 1) return -Math.max(-v, v - 1) * B.bh;
-      const [a, b] = outlineAt(v), u = X / B.bw + .5;
+      const [a, b] = outlineAt(v, B.out), u = X / B.bw + .5;
       return Math.min((u - a) * B.bw, (b - u) * B.bw, v * B.bh, (1 - v) * B.bh);
     };
-    const logo = [.27 - rw * .5 / B.bw, .17 - rw * .5 / B.bh, .73 + rw * .5 / B.bw, .47 + rw * .5 / B.bh];
+    // En la bolsa la cinta no tapa el logo (los tazones no tienen)
+    const logo = B.out ? null : [.27 - rw * .5 / B.bw, .17 - rw * .5 / B.bh, .73 + rw * .5 / B.bw, .47 + rw * .5 / B.bh];
     const pickIn = list => { const ok = list.filter(r => r && r[1] >= r[0]); const r = ok.length ? ok[Math.floor(rnd() * ok.length)] : list.find(Boolean); return r[0] + rnd() * Math.max(0, r[1] - r[0]); };
     const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
     let best = null, bestSc = Infinity;
@@ -678,7 +689,7 @@
         if (g.avoid.some(r => r && inRect(p, r, rw * .6))) sc++;
         if (front[i] && g.avoidFront.some(r => r && inRect(p, r, rw * .55))) sc++;
         const [X, Y] = F.toL(p[0], p[1]), u = X / B.bw + .5, v = Y / B.bh + .5;
-        if (front[i] && D[i] > -rw * .5 && u > logo[0] && u < logo[2] && v > logo[1] && v < logo[3]) sc += 2;
+        if (logo && front[i] && D[i] > -rw * .5 && u > logo[0] && u < logo[2] && v > logo[1] && v < logo[3]) sc += 2;
         if ((isSp[i] || front[i]) && D[i] > -rw * 1.5 && (v < g.band[0] - .02 || v > g.band[1] + .02)) sc++;
         if (i > 1 && i < P.length - 2) {
           const a = P[i - 2], b = P[i + 2], la = dist(a, p), lb = dist(p, b), lc = dist(a, b);
@@ -733,9 +744,9 @@
   // Cada sabor
   function slideGeo(slide) {
     const [W, H] = sizeOf(slide), portrait = W < 900, w = ribWidth(W, portrait), rw = w[1];
-    const h = slideBox.h, img = $('.slide-bag img', slide);
+    const h = slideBox.h, img = $('.slide-bag img', slide), tz = TAZON[GOMITAS[+slide.dataset.i].key];
     const ang = (parseFloat(img.style.getPropertyValue('--rot')) || 0) * Math.PI / 180;
-    const bag = { cx: W / 2, cy: slideBox.top + h / 2, bw: h * RATIO, bh: h, ang };
+    const bag = { cx: W / 2, cy: slideBox.top + h / 2, bw: h * tz.w / tz.h, bh: h, ang, out: tz.out };
     const word = $('.slide-word', slide), chars = $('.chars', word);
     const wr = [word.offsetLeft + chars.offsetLeft, word.offsetTop, word.offsetLeft + chars.offsetLeft + chars.offsetWidth, word.offsetTop + word.offsetHeight];
     // Medidas reales en pantalla (incluye el centrado de los botones de tamaño)
@@ -748,7 +759,8 @@
     const inY = [[below, (info ? info[1] : H * .8) - rw * 1.6]];
     const outY = portrait || !buy ? [[below, (info ? info[1] : buy ? buy[1] : H * .8) - rw * 1.6]]
       : [[below, buy[1] - rw * 1.6], [buy[3] + rw * 1.6, H - 110]];
-    return { W, H, w, rw, bag, band: [.47, .975], avoid, avoidFront: [wr], inY, outY, tall: h * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
+    // La cinta se enreda en el vidrio del tazón, debajo del borde
+    return { W, H, w, rw, bag, band: [.44, .95], avoid, avoidFront: [wr], inY, outY, tall: h * .5 > rw * 8, amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
 
   // Cierre: baja hasta el centro, donde cae la gota
@@ -838,15 +850,15 @@
 
   /* Papel picado */
   function makePapel(el) {
-    const cols = ['#ffd23f', '#3fbf5a', '#00b4d8', '#ff7a2e', '#9b5de5', '#fff1d6'];
+    const cols = ['#f2d29b', '#3a5a2c', '#fff1d6', '#6b3420', '#ecd3a5', '#2b0d09'];
     const W = 1600, n = 18, fw = W / n;
     let s = `<svg viewBox="0 0 ${W} 130" preserveAspectRatio="xMidYMin slice"><path d="M0 14Q${W / 2} 44 ${W} 14" stroke="#2b0d09" stroke-width="3" fill="none" opacity=".5"/>`;
     for (let i = 0; i < n; i++) {
       const x = i * fw + 6, t = (i + .5) / n, y = 14 + 4 * 30 * t * (1 - t) * 1;
       const w = fw - 12, h = 92;
       let holes = '';
-      for (let k = 0; k < 3; k++) holes += `<path d="M${(x + w * (.25 + k * .25)).toFixed(0)} ${(y + 30).toFixed(0)}l7 9-7 9-7-9z" fill="#d6246e"/>`;
-      holes += `<circle cx="${(x + w / 2).toFixed(0)}" cy="${(y + 58).toFixed(0)}" r="8" fill="#d6246e"/><path d="M${(x + w * .2).toFixed(0)} ${(y + 60).toFixed(0)}h6M${(x + w * .8 - 6).toFixed(0)} ${(y + 60).toFixed(0)}h6" stroke="#d6246e" stroke-width="5" stroke-linecap="round"/>`;
+      for (let k = 0; k < 3; k++) holes += `<path d="M${(x + w * (.25 + k * .25)).toFixed(0)} ${(y + 30).toFixed(0)}l7 9-7 9-7-9z" fill="#b5221b"/>`;
+      holes += `<circle cx="${(x + w / 2).toFixed(0)}" cy="${(y + 58).toFixed(0)}" r="8" fill="#b5221b"/><path d="M${(x + w * .2).toFixed(0)} ${(y + 60).toFixed(0)}h6M${(x + w * .8 - 6).toFixed(0)} ${(y + 60).toFixed(0)}h6" stroke="#b5221b" stroke-width="5" stroke-linecap="round"/>`;
       let zig = '';
       const teeth = 6;
       for (let k = 0; k <= teeth; k++) zig += `L${(x + w - (w / teeth) * k).toFixed(0)} ${(y + h - (k % 2 ? 10 : 0)).toFixed(0)}`;
@@ -906,7 +918,7 @@
         <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
         <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".24"><span class="chars">${esc(g.word)}</span></span></h2>
         <div class="rib-wrap" data-ribbon="slide"></div>
-        <div class="slide-bag"><div class="bag-in"><img src="img/bolsa-gomitas.webp" alt="${esc(g.n)} Chilito Bites" width="579" height="900" loading="lazy" style="--rot:${i % 2 ? 6 : -6}deg"></div></div>
+        <div class="slide-bag" style="--ar:${TAZON[g.key].w} / ${TAZON[g.key].h}"><div class="bag-in"><img src="img/tazon-${g.key}.webp" alt="Tazón de ${esc(g.n.toLowerCase())} Chilito Bites" width="${TAZON[g.key].w}" height="${TAZON[g.key].h}" loading="lazy" style="--rot:${i % 2 ? 3 : -3}deg"></div></div>
         <div class="rib-wrap rib-front" data-ribbon-front></div>
         <div class="floaters" data-floaters="${g.key}"></div>
         <div class="slide-info">
@@ -971,13 +983,13 @@
   function comboVisual(v) {
     // Cada pieza va en una cajita que la centra; la animación mueve solo lo de adentro
     const pos = (l, t, h, rot, z) => `class="it" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}"`;
-    const bag = (l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/bolsa-gomitas.webp" alt="" loading="lazy"></span>`;
+    const bowl = (k, l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z).replace('class="it"', 'class="it bw"')}><img class="it-in" src="img/tazon-${k}.webp" alt="" width="${TAZON[k].w}" height="${TAZON[k].h}" loading="lazy"></span>`;
     const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" loading="lazy"></span>`;
     const svg = (sym, a, b, l, t, h, rot, z = 3) => `<span ${pos(l, t, h, rot, z)}><svg class="it-in" viewBox="0 0 100 170" style="aspect-ratio:100/170;--a:${a};--b:${b}"><use href="#${sym}"/></svg></span>`;
-    if (v === 'triple') return bag(30, 54, 62, -14) + bag(70, 54, 62, 14) + bag(50, 50, 74, 0, 2);
-    if (v === 'doble') return bag(38, 52, 72, -10) + bag(62, 50, 72, 10, 2);
-    if (v === 'mexicano') return bag(36, 50, 70, -8) + img('pulparindo', 56, 70, 26, -16, 3) + svg('paleta', '#ff4f6d', '#3fa34d', 72, 42, 56, 16);
-    return bag(30, 52, 66, -10) + img('takis', 64, 60, 50, 8, 2) + svg('bombon', '#e8332a', '#3fa34d', 76, 30, 40, 22) + svg('paleta', '#e8332a', '#8f1812', 50, 24, 40, -24, 1);
+    if (v === 'triple') return bowl('ahogadas', 30, 38, 36, -6) + bowl('empanizadas', 70, 38, 36, 6) + bowl('enchiladas', 50, 64, 42, 0, 2);
+    if (v === 'doble') return bowl('ahogadas', 37, 38, 42, -5) + bowl('empanizadas', 62, 64, 42, 5, 2);
+    if (v === 'mexicano') return bowl('enchiladas', 42, 56, 44, -4) + img('pulparindo', 66, 76, 24, -16, 3) + svg('paleta', '#ff4f6d', '#3fa34d', 76, 38, 52, 16);
+    return bowl('enchiladas', 38, 60, 42, -4) + img('takis', 70, 62, 46, 8, 2) + svg('bombon', '#e8332a', '#3fa34d', 76, 28, 38, 22) + svg('paleta', '#e8332a', '#8f1812', 30, 26, 38, -24, 1);
   }
   function renderCombos() {
     $('#combos-list').innerHTML = COMBOS.map((c, i) => `
@@ -1338,7 +1350,7 @@
     for (let i = 0; i < 130; i++) dust += `<circle r="${(1.6 + r() * 2.8).toFixed(1)}" fill="${dc[i % dc.length]}" opacity="0" data-tx="${(150 + r() * 300).toFixed(0)}" data-ty="${(362 + r() * 84).toFixed(0)}" data-j="${((r() - .5) * 14).toFixed(1)}"/>`;
     let flowers = '';
     for (let x = 112; x <= 490; x += 36) {
-      flowers += `<g transform="translate(${x} 500)"><circle r="11" fill="#1d4f9e"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-8" rx="3.4" ry="5" fill="#fff7ea" transform="rotate(${a})"/>`).join('')}<circle r="3.6" fill="#f6b72e"/></g><circle cx="${x + 18}" cy="522" r="3.2" fill="#1d4f9e"/><circle cx="${x + 18}" cy="482" r="2.4" fill="#f6b72e"/>`;
+      flowers += `<g transform="translate(${x} 500)"><circle r="11" fill="#3a5a2c"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-8" rx="3.4" ry="5" fill="#fff7ea" transform="rotate(${a})"/>`).join('')}<circle r="3.6" fill="#b5221b"/></g><circle cx="${x + 18}" cy="522" r="3.2" fill="#3a5a2c"/><circle cx="${x + 18}" cy="482" r="2.4" fill="#b5221b"/>`;
     }
     let splash = '';
     for (let i = 0; i < 9; i++) splash += `<circle class="spl" r="${(2.6 + r() * 2.8).toFixed(1)}" fill="#8e1c22" opacity="0" data-dx="${((r() - .5) * 110).toFixed(0)}" data-dy="${(-30 - r() * 60).toFixed(0)}"/>`;
@@ -1378,10 +1390,10 @@
         </g>
         <path d="${body}" fill="url(#bowlg)"/>
         <g clip-path="url(#bowlclip)">
-          <path d="M88 474H512" stroke="#1d4f9e" stroke-width="5"/>
-          <path d="M88 482H512" stroke="#f6b72e" stroke-width="3"/>
+          <path d="M88 474H512" stroke="#3a5a2c" stroke-width="5"/>
+          <path d="M88 482H512" stroke="#b5221b" stroke-width="3"/>
           ${flowers}
-          <path d="M88 536H512" stroke="#1d4f9e" stroke-width="3" stroke-dasharray="12 8"/>
+          <path d="M88 536H512" stroke="#3a5a2c" stroke-width="3" stroke-dasharray="12 8"/>
           <path d="M112 470C120 520 150 556 196 572" stroke="#fff" stroke-opacity=".6" stroke-width="9" fill="none" stroke-linecap="round"/>
         </g>
         <path class="drip" d="M171 468Q171 494 180 503Q189 494 189 468Z" fill="#7a1420"/>
