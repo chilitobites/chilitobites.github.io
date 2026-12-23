@@ -1634,6 +1634,13 @@
     $('#cart-clear').addEventListener('click', () => { cart = []; save(); drawCart(); });
     bindShare();
     drawCart();
+    try {
+      const st = JSON.parse(sessionStorage.getItem(ENVIO) || 'null');
+      if (st && st.reopen && cart.length && st.sig === cartSig()) {
+        st.reopen = false; sessionStorage.setItem(ENVIO, JSON.stringify(st));
+        setTimeout(() => { openCart(); openShare('wa'); }, 700);
+      }
+    } catch (e) { /* sin almacenamiento */ }
   }
 
   /* ---------------------------------------------------------------------
@@ -1866,7 +1873,29 @@
 
   const WA_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  let shareFile = null, shareURL = null, shareFrom = null, shareMode = 'story', sharePng = null, waCaption = '', canShareNow = false;
+  let shareFile = null, shareURL = null, shareFrom = null, shareMode = 'story', sharePng = null, waCaption = '', canShareNow = false, waHello = '', sendMode = 'clip';
+  const ENVIO = 'chilito-envio';
+  const cartSig = () => JSON.stringify(cart.map(x => [x.k, x.q]));
+  function envio(code) {
+    let st = null;
+    try { st = JSON.parse(sessionStorage.getItem(ENVIO) || 'null'); } catch (e) { st = null; }
+    if (!st || st.sig !== cartSig()) st = { sig: cartSig(), code, chat: false };
+    try { sessionStorage.setItem(ENVIO, JSON.stringify(st)); } catch (e) { /* sin almacenamiento */ }
+    return st;
+  }
+  function markChat(extra = {}) {
+    try { const st = JSON.parse(sessionStorage.getItem(ENVIO) || 'null'); if (st) { Object.assign(st, { chat: true }, extra); sessionStorage.setItem(ENVIO, JSON.stringify(st)); } } catch (e) { /* sin almacenamiento */ }
+  }
+  // Los dos pasos del celular: 1) abrir el chat (así Chilito Bites queda de primero en WhatsApp), 2) mandar la foto
+  function setSteps(chatDone) {
+    const chat = $('#share-chat'), wab = $('#share-wa'), tip = $('#share-tip');
+    chat.classList.toggle('is-done', chatDone); wab.classList.toggle('is-next', chatDone);
+    chat.innerHTML = `<i class="step-n" aria-hidden="true">${chatDone ? '✓' : '1'}</i>` + WA_ICO + `<span>${chatDone ? 'Chat abierto · ábrelo otra vez' : 'Abrir el chat de Chilito Bites'}</span>`;
+    wab.innerHTML = '<i class="step-n" aria-hidden="true">2</i><span>Enviar la foto del pedido</span>';
+    tip.innerHTML = chatDone
+      ? 'Toca el <b>paso 2</b>, elige <b>WhatsApp</b> y luego <b>Chilito Bites</b>: te aparece de primero en tus chats recientes.'
+      : '<b>Paso 1:</b> se abre el chat de Chilito Bites con un saludo listo; envíalo y vuelve aquí. <b>Paso 2:</b> manda la foto. ¿Ya les habías escrito? Toca directo el paso 2.';
+  }
   const canClip = () => !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) && (typeof ClipboardItem.supports !== 'function' || ClipboardItem.supports('image/png'));
 
   async function openShare(mode = 'story') {
@@ -1876,6 +1905,7 @@
     shareFrom = document.activeElement;
     const box = $('#share-box'), img = $('#share-img'), go = $('#share-go'), dl = $('#share-dl'), wab = $('#share-wa'), txt = $('#share-text'), tip = $('#share-tip');
     $('#share').classList.toggle('is-wa', wa);
+    $('#share').classList.remove('is-steps'); $('#share-chat').hidden = true;
     $('#share-title').textContent = wa ? '¡Tu pedido está listo!' : "Tu pedido, listo pa' presumir";
     box.style.aspectRatio = wa ? '4 / 5' : '9 / 16';
     box.classList.add('is-loading'); img.removeAttribute('src');
@@ -1886,7 +1916,7 @@
     if (motion) gsap.fromTo('.share-card', { y: 40, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .45, ease: 'back.out(1.6)' });
     setTimeout(() => $('#share-close').focus(), 60);
 
-    const code = orderCode();
+    const st = wa ? envio(orderCode()) : null, code = st ? st.code : orderCode();
     let cv = null, blob = null;
     try { cv = wa ? await waImage(code) : await orderImage(); blob = await blobOf(cv, 'image/jpeg', .9); } catch (e) { blob = null; }
     if ($('#share').hidden || shareMode !== mode) return;
@@ -1908,24 +1938,32 @@
     }
     const total = cart.reduce((s, x) => s + x.p * x.q, 0), pend = cart.some(x => !x.p);
     const note = ($('#cart-note').value || '').trim();
-    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}.${note ? `\nNota: ${note}` : ''}`;
+    const tot = `${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
+    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${note ? `\nNota: ${note}` : ''}`;
+    waHello = `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). Ya les envío la foto con todo 👇`;
+    // Celular: dos pasos con "compartir". Computador: copiar la foto y abrir el chat (o descargarla)
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    sendMode = canShareNow && coarse ? 'steps' : canClip() ? 'clip' : canShareNow ? 'share' : 'download';
     sharePng = null;
-    if (!canShareNow && canClip()) { try { sharePng = await blobOf(cv, 'image/png'); } catch (e) { sharePng = null; } }
+    if (sendMode === 'clip') { try { sharePng = await blobOf(cv, 'image/png'); } catch (e) { sharePng = null; } if (!sharePng) sendMode = canShareNow ? 'share' : 'download'; }
     if ($('#share').hidden || shareMode !== mode) return;
     wab.disabled = false;
     dl.hidden = false; dl.classList.remove('red'); dl.classList.add('ghost'); dl.textContent = 'Descargar foto';
     txt.hidden = false; txt.href = waLink(message());
-    if (canShareNow) {
+    txt.textContent = 'Prefiero enviar el pedido solo como texto';
+    if (sendMode === 'steps') {
+      $('#share').classList.add('is-steps');
+      const chat = $('#share-chat');
+      chat.hidden = false; chat.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waHello)}`;
+      setSteps(st.chat);
+    } else if (sendMode === 'share') {
       wab.innerHTML = WA_ICO + '<span>Enviar foto por WhatsApp</span>';
-      tip.innerHTML = 'Toca el botón, elige <b>WhatsApp</b> y luego el chat de <b>Chilito Bites</b> (321 622 9216). La foto ya lleva todo tu pedido.';
-      txt.textContent = '¿No te aparece el chat? Ábrelo aquí primero';
-      txt.href = waLink(waCaption);
+      tip.innerHTML = 'Toca el botón, elige <b>WhatsApp</b> y luego el chat de <b>Chilito Bites</b> (321 622 9216).';
     } else {
       wab.innerHTML = WA_ICO + `<span>${sharePng ? 'Copiar foto y abrir WhatsApp' : 'Descargar foto y abrir WhatsApp'}</span>`;
       tip.innerHTML = sharePng
         ? `Abrimos el chat de Chilito Bites: pega la foto con <b>${isMac ? '⌘ + V' : 'Ctrl + V'}</b> y envíala.`
         : 'Se descarga la foto y abrimos el chat de Chilito Bites: adjúntala con el clip 📎 y envíala.';
-      txt.textContent = 'Prefiero enviar el pedido solo como texto';
     }
   }
   function downloadShare() {
@@ -1971,12 +2009,29 @@
     });
     $('#share-wa').addEventListener('click', () => {
       if (shareMode !== 'wa' || !shareFile) return;
-      if (!canShareNow) { sendWithoutShare(); return; }
-      navigator.share({ files: [shareFile], text: waCaption, title: 'Mi pedido de Chilito Bites' })
+      if (sendMode === 'clip' || sendMode === 'download') { sendWithoutShare(); return; }
+      const st = envio(orderCode());
+      navigator.share({ files: [shareFile], text: st.chat ? `Pedido ${st.code} 🌶️` : waCaption, title: 'Mi pedido de Chilito Bites' })
         .then(() => toast('¡Listo! Ya te confirmamos por WhatsApp 🌶️'))
         .catch(err => { if (!err || err.name !== 'AbortError') sendWithoutShare(); });
     });
     $('#share-dl').addEventListener('click', e => { if (!shareURL) e.preventDefault(); else toast('Imagen guardada'); });
+    // Paso 1: un enlace normal de WhatsApp en la misma pestaña; el celular lo abre en la app y la página se queda aquí.
+    // Si no hay app y se va a la web, al volver se reabre el pedido en el paso 2.
+    $('#share-chat').addEventListener('click', () => {
+      markChat({ reopen: true });
+      setTimeout(() => setSteps(true), 700);
+    });
+    // Al volver de WhatsApp, el paso 2 queda listo y llama la atención
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || $('#share').hidden || shareMode !== 'wa' || !$('#share').classList.contains('is-steps')) return;
+      let st = null; try { st = JSON.parse(sessionStorage.getItem(ENVIO) || 'null'); } catch (e) { st = null; }
+      if (!st || !st.chat) return;
+      st.reopen = false; try { sessionStorage.setItem(ENVIO, JSON.stringify(st)); } catch (e) { /* sin almacenamiento */ }
+      setSteps(true);
+      if (motion) gsap.fromTo('#share-wa', { scale: .92 }, { scale: 1, duration: .7, ease: 'elastic.out(1, .4)' });
+      toast('¡Bien! Ahora envía la foto 👇');
+    });
   }
 
   let toastT;

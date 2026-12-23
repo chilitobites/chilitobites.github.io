@@ -836,7 +836,7 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
   box-shadow: 0 30px 60px -20px rgba(0,0,0,.6);
 }
 .share-card .x { position: absolute; top: 12px; right: 12px; }
-.share-card h2 { margin: 4px 44px 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 1; color: var(--red); }
+.share-card h2 { margin: 4px 52px 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 1; color: var(--red); }
 .share-img { position: relative; height: min(52svh, 500px); aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: var(--red); box-shadow: 0 16px 30px -16px rgba(0,0,0,.6); }
 .share-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .share-img img:not([src]) { visibility: hidden; }
@@ -849,6 +849,24 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 .share-actions .btn.wa { flex: 1 1 100%; min-height: 54px; font-size: 17px; }
 .share-actions .btn.wa[disabled] { opacity: .6; cursor: progress; }
 .share-text { margin-top: -6px; color: var(--brown); }
+/* Envío en dos pasos (celular) */
+.share-actions .btn.step[hidden] { display: none; }
+.share-actions .btn.wa.step { flex: 1 1 100%; min-height: 54px; font-size: 16px; }
+.step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.22); font-style: normal; font-weight: 700; font-size: 14px; flex: 0 0 auto; }
+.share.is-steps .btn.wa svg { width: 20px; height: 20px; }
+.share.is-steps #share-wa { background: transparent; color: var(--green); border-color: var(--green); box-shadow: none; }
+.share.is-steps #share-wa .step-n { background: rgba(58,90,44,.14); }
+.share.is-steps #share-wa.is-next { background: var(--green); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.share.is-steps #share-wa.is-next .step-n { background: rgba(255,255,255,.22); }
+.share.is-steps #share-chat.is-done { background: transparent; color: var(--green); box-shadow: none; min-height: 46px; font-size: 14.5px; }
+.share.is-steps #share-chat.is-done .step-n { background: var(--green); color: #fff; }
+.share.is-wa .share-img { height: min(44svh, 440px); }
+.share.is-steps .share-actions #share-dl { flex: 1 1 100%; min-height: 0; padding: 2px; border: 0; background: none; box-shadow: none; color: var(--brown); opacity: .75; font-size: 14px; text-decoration: underline; }
+@media (max-height: 720px) {
+  .share-card { gap: 10px; padding-top: 16px; }
+  .share-card h2 { font-size: 24px; }
+  .share.is-wa .share-img { height: 30svh; }
+}
 .share-actions .btn.ghost { --b: var(--red); color: var(--red); }
 .share-actions .btn.ghost:hover { background: rgba(181,34,27,.07); }
 .share-tip { font-size: 14px; opacity: .8; max-width: 34ch; }
