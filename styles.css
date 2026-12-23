@@ -838,14 +838,17 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 .share-card .x { position: absolute; top: 12px; right: 12px; }
 .share-card h2 { margin: 4px 44px 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 1; color: var(--red); }
 .share-img { position: relative; height: min(52svh, 500px); aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: var(--red); box-shadow: 0 16px 30px -16px rgba(0,0,0,.6); }
-.share-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.share-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .share-img img:not([src]) { visibility: hidden; }
 .share-load { position: absolute; inset: 0; display: none; place-items: center; padding: 20px; color: var(--cream); font-family: var(--brand); font-weight: 600; font-size: 15px; }
 .share-img.is-loading .share-load { display: grid; animation: share-pulse 1s ease-in-out infinite alternate; }
 @keyframes share-pulse { to { opacity: .5; } }
 .share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
 .share-actions .btn { flex: 1 1 140px; }
-.share-actions .btn[hidden] { display: none; }
+.share-actions .btn[hidden], .share-text[hidden] { display: none; }
+.share-actions .btn.wa { flex: 1 1 100%; min-height: 54px; font-size: 17px; }
+.share-actions .btn.wa[disabled] { opacity: .6; cursor: progress; }
+.share-text { margin-top: -6px; color: var(--brown); }
 .share-actions .btn.ghost { --b: var(--red); color: var(--red); }
 .share-actions .btn.ghost:hover { background: rgba(181,34,27,.07); }
 .share-tip { font-size: 14px; opacity: .8; max-width: 34ch; }

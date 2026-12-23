@@ -1632,7 +1632,6 @@
     });
     $('#cart-note').addEventListener('input', () => { $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
     $('#cart-clear').addEventListener('click', () => { cart = []; save(); drawCart(); });
-    $('#cart-send').addEventListener('click', e => { if (!cart.length) e.preventDefault(); });
     bindShare();
     drawCart();
   }
@@ -1652,41 +1651,104 @@
     while (t.length > 1 && c.measureText(t + '…').width > max) t = t.slice(0, -1);
     return t.trimEnd() + '…';
   };
-  async function orderImage() {
-    const W = 1080, H = 1920, RED = '#b5221b', CREAM = '#fff1d6', BROWN = '#2b0d09', GOLD = '#f2d29b';
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d');
-    if (document.fonts && document.fonts.load) await Promise.all(['400 100px Anton', '600 40px Fredoka', '700 40px Fredoka', '700 30px Nunito'].map(f => document.fonts.load(f).catch(() => null)));
-    const g = GOMITAS.find(x => cart.some(it => it.n === x.n));
-    const heroSrc = g ? `img/tazon-${g.key}.webp` : cart.some(it => /fruta/i.test(it.n)) ? 'img/fruta-enchilada.webp' : 'img/tazon-enchiladas.webp';
-    const [logo, hero] = await Promise.all([loadImg('img/logo.webp').catch(() => null), loadImg(heroSrc).catch(() => null)]);
-
-    // Fondo rojo con chiles
-    c.fillStyle = RED; c.fillRect(0, 0, W, H);
-    const glow = c.createRadialGradient(W / 2, 760, 80, W / 2, 760, 1000);
+  // Fondo rojo con chiles (y nieve en Navidad), común a las dos fotos
+  function paintBg(c, W, H, seed) {
+    c.fillStyle = '#b5221b'; c.fillRect(0, 0, W, H);
+    const glow = c.createRadialGradient(W / 2, H * .4, 80, W / 2, H * .4, Math.max(W, H) * .6);
     glow.addColorStop(0, 'rgba(216,64,42,.85)'); glow.addColorStop(1, 'rgba(143,24,18,0)');
     c.fillStyle = glow; c.fillRect(0, 0, W, H);
-    const body = new Path2D(CH_BODY), cap = new Path2D(CH_CAP), r = rng(2027);
+    const body = new Path2D(CH_BODY), cap = new Path2D(CH_CAP), r = rng(seed);
     c.fillStyle = 'rgba(122,18,12,.45)';
-    for (let k = 0; k < 42; k++) {
+    for (let k = 0, n = Math.round(W * H / 49000); k < n; k++) {
       c.save(); c.translate(r() * W, r() * H); c.rotate(r() * Math.PI * 2); const s = 1.6 + r() * 2.6; c.scale(s, s); c.translate(-20, -25); c.fill(body); c.fill(cap); c.restore();
     }
     if (XMAS) {
       c.fillStyle = 'rgba(255,247,234,.55)';
-      for (let k = 0; k < 70; k++) { c.beginPath(); c.arc(r() * W, r() * H, 2 + r() * 5, 0, Math.PI * 2); c.fill(); }
+      for (let k = 0, n = Math.round(W * H / 30000); k < n; k++) { c.beginPath(); c.arc(r() * W, r() * H, 2 + r() * 5, 0, Math.PI * 2); c.fill(); }
     }
+  }
+  async function loadArt() {
+    if (document.fonts && document.fonts.load) await Promise.all(['400 100px Anton', '600 40px Fredoka', '700 40px Fredoka', '600 30px Nunito', '700 30px Nunito'].map(f => document.fonts.load(f).catch(() => null)));
+    const g = GOMITAS.find(x => cart.some(it => it.n === x.n));
+    const heroSrc = g ? `img/tazon-${g.key}.webp` : cart.some(it => /fruta/i.test(it.n)) ? 'img/fruta-enchilada.webp' : 'img/tazon-enchiladas.webp';
+    const [logo, hero] = await Promise.all([loadImg('img/logo.webp').catch(() => null), loadImg(heroSrc).catch(() => null)]);
+    return { logo, hero };
+  }
+  const blobOf = (cv, type, q) => new Promise(ok => cv.toBlob(ok, type, q));
+  const wrapText = (c, t, max, maxLines) => {
+    const lines = [];
+    String(t).split(/\n+/).forEach(par => {
+      let cur = '';
+      par.split(/\s+/).filter(Boolean).forEach(w => {
+        const test = cur ? cur + ' ' + w : w;
+        if (c.measureText(test).width <= max || !cur) cur = test; else { lines.push(cur); cur = w; }
+      });
+      if (cur) lines.push(cur);
+    });
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] += '…'; }
+    return lines.map(l => clip(c, l, max));
+  };
+  // Un código corto para que Chilito Bites ubique el pedido (día, mes, hora y minuto en Pasto)
+  function orderCode() {
+    try {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+      const g = t => (p.find(x => x.type === t) || {}).value || '00';
+      return `CB-${g('day')}${g('month')}-${g('hour')}${g('minute')}`;
+    } catch (e) { return 'CB-' + Date.now().toString().slice(-6); }
+  }
 
-    // Filas del pedido (máximo 4; el resto se resume)
-    const MAXR = 4;
-    let rows = cart.slice();
-    let more = 0;
-    if (rows.length > MAXR) { more = rows.length - (MAXR - 1); rows = rows.slice(0, MAXR - 1); }
+  // Filas del pedido dentro de la tarjeta (las dos fotos las dibujan igual)
+  function drawRows(c, rows, more, x0, w, y0, ROW, nRows) {
+    const RED = '#b5221b', CREAM = '#fff1d6', BROWN = '#2b0d09';
+    const dash = yy => { c.save(); c.setLineDash([12, 12]); c.strokeStyle = 'rgba(43,13,9,.25)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + 50, yy); c.lineTo(x0 + w - 50, yy); c.stroke(); c.restore(); };
+    c.textBaseline = 'alphabetic';
+    rows.forEach((it, k) => {
+      const yy = y0 + k * ROW;
+      c.fillStyle = RED; c.beginPath(); c.arc(x0 + 88, yy + 30, 34, 0, Math.PI * 2); c.fill();
+      c.fillStyle = CREAM; c.textAlign = 'center'; c.font = '400 34px Anton, Impact, sans-serif'; c.fillText(`${it.q}×`, x0 + 88, yy + 43);
+      c.textAlign = 'right';
+      if (it.p) { c.fillStyle = '#8f1812'; c.font = '400 48px Anton, Impact, sans-serif'; c.fillText(fmt(it.p * it.q), x0 + w - 56, yy + 46); }
+      else { c.fillStyle = 'rgba(43,13,9,.6)'; c.font = '600 28px Fredoka, sans-serif'; c.fillText('Por confirmar', x0 + w - 56, yy + 42); }
+      const pw = it.p ? 240 : 200, nx = x0 + 142, nmax = w - 142 - pw - 40;
+      c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 40px Fredoka, sans-serif';
+      c.fillText(clip(c, it.n, nmax), nx, yy + 30);
+      if (it.o && it.o !== 'Unidad') { c.fillStyle = 'rgba(43,13,9,.62)'; c.font = '600 28px Nunito, sans-serif'; c.fillText(clip(c, it.o, nmax), nx, yy + 70); }
+      if (k < nRows - 1) dash(yy + ROW - 12);
+    });
+    if (more) {
+      c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 38px Fredoka, sans-serif';
+      c.fillText(`+ ${more} productos más`, x0 + 142, y0 + rows.length * ROW + 44);
+    }
+    return dash;
+  }
+  function drawTotal(c, x0, w, ty, dash) {
     const total = cart.reduce((s, x) => s + x.p * x.q, 0), pend = cart.some(x => !x.p);
+    c.fillStyle = '#b5221b';
+    c.beginPath(); c.arc(x0, ty, 26, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(x0 + w, ty, 26, 0, Math.PI * 2); c.fill();
+    dash(ty);
+    c.textAlign = 'left'; c.fillStyle = '#2b0d09'; c.font = '400 56px Anton, Impact, sans-serif'; c.fillText('TOTAL', x0 + 56, ty + 104);
+    c.textAlign = 'right'; c.fillStyle = '#b5221b'; c.font = '400 100px Anton, Impact, sans-serif'; c.fillText(fmt(total), x0 + w - 56, ty + 112);
+    if (pend) { c.fillStyle = 'rgba(43,13,9,.6)'; c.font = '600 28px Fredoka, sans-serif'; c.fillText('+ lo que esté por confirmar', x0 + w - 56, ty + 152); }
+  }
+
+  // Foto para historias (sin la nota del pedido, que puede tener datos personales)
+  async function orderImage() {
+    const W = 1080, H = 1920, RED = '#b5221b', CREAM = '#fff1d6', GOLD = '#f2d29b';
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    const { logo, hero } = await loadArt();
+    paintBg(c, W, H, 2027);
+    const body = new Path2D(CH_BODY), cap = new Path2D(CH_CAP);
+
+    const MAXR = 4;
+    let rows = cart.slice(), more = 0;
+    if (rows.length > MAXR) { more = rows.length - (MAXR - 1); rows = rows.slice(0, MAXR - 1); }
+    const pend = cart.some(x => !x.p);
     const ROW = 98, nRows = rows.length + (more ? 1 : 0);
     const cardH = 96 + nRows * ROW + 26 + (pend ? 176 : 148);
     const cardBottom = 1560, cardTop = cardBottom - cardH, CX = 84, CW = W - 168;
 
-    // Encabezado
     if (logo) {
       const lh = 170, lw = lh * logo.width / logo.height;
       c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
@@ -1701,7 +1763,6 @@
     c.font = '600 44px Fredoka, sans-serif'; c.fillStyle = GOLD;
     c.fillText(XMAS ? '¡Feliz Navidad desde Pasto!' : 'recién enchilado en Pasto', W / 2, 572);
 
-    // Cinta y tazón
     const top = 600, boxH = cardTop + 80 - top;
     let hw = 0, hh = 0;
     if (hero) { hw = Math.min(900, boxH * hero.width / hero.height); hh = hw * hero.height / hero.width; }
@@ -1715,83 +1776,175 @@
     }
     c.restore();
 
-    // Tarjeta tipo tiquete
     c.save(); c.shadowColor = 'rgba(20,4,2,.45)'; c.shadowBlur = 50; c.shadowOffsetY = 24;
     rrect(c, CX, cardTop, CW, cardH, 46); c.fillStyle = CREAM; c.fill(); c.restore();
-
     if (hero) {
       c.save(); c.shadowColor = 'rgba(20,4,2,.5)'; c.shadowBlur = 46; c.shadowOffsetY = 28;
       c.translate(W / 2, hy + hh / 2); c.rotate(-.05); c.drawImage(hero, -hw / 2, -hh / 2, hw, hh); c.restore();
     }
+    const y = cardTop + 102;
+    const dash = drawRows(c, rows, more, CX, CW, y, ROW, nRows);
+    drawTotal(c, CX, CW, y + nRows * ROW + 6, dash);
 
-    c.textBaseline = 'alphabetic';
-    let y = cardTop + 92;
-    const dash = yy => { c.save(); c.setLineDash([12, 12]); c.strokeStyle = 'rgba(43,13,9,.25)'; c.lineWidth = 3; c.beginPath(); c.moveTo(CX + 50, yy); c.lineTo(CX + CW - 50, yy); c.stroke(); c.restore(); };
-    y += 10;
-    rows.forEach((it, k) => {
-      const yy = y + k * ROW;
-      // cantidad
-      c.fillStyle = RED; c.beginPath(); c.arc(CX + 88, yy + 30, 34, 0, Math.PI * 2); c.fill();
-      c.fillStyle = CREAM; c.textAlign = 'center'; c.font = '400 34px Anton, Impact, sans-serif'; c.fillText(`${it.q}×`, CX + 88, yy + 43);
-      // precio
-      c.textAlign = 'right';
-      if (it.p) { c.fillStyle = '#8f1812'; c.font = '400 48px Anton, Impact, sans-serif'; c.fillText(fmt(it.p * it.q), CX + CW - 56, yy + 46); }
-      else { c.fillStyle = 'rgba(43,13,9,.6)'; c.font = '600 28px Fredoka, sans-serif'; c.fillText('Por confirmar', CX + CW - 56, yy + 42); }
-      const pw = it.p ? 240 : 200;
-      // nombre y opción
-      c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 40px Fredoka, sans-serif';
-      const nx = CX + 142, nmax = CW - 142 - pw - 40;
-      c.fillText(clip(c, it.n, nmax), nx, yy + 30);
-      if (it.o && it.o !== 'Unidad') { c.fillStyle = 'rgba(43,13,9,.62)'; c.font = '600 28px Nunito, sans-serif'; c.fillText(clip(c, it.o, nmax), nx, yy + 70); }
-      if (k < nRows - 1) dash(yy + ROW - 12);
-    });
-    if (more) {
-      const yy = y + rows.length * ROW;
-      c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 38px Fredoka, sans-serif';
-      c.fillText(`+ ${more} productos más`, CX + 142, yy + 44);
-    }
-    // Total, con las muescas del tiquete
-    const ty = y + nRows * ROW + 6;
-    c.fillStyle = RED;
-    c.beginPath(); c.arc(CX, ty, 26, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.arc(CX + CW, ty, 26, 0, Math.PI * 2); c.fill();
-    dash(ty);
-    c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '400 56px Anton, Impact, sans-serif'; c.fillText('TOTAL', CX + 56, ty + 104);
-    c.textAlign = 'right'; c.fillStyle = RED; c.font = '400 100px Anton, Impact, sans-serif'; c.fillText(fmt(total), CX + CW - 56, ty + 112);
-    if (pend) { c.fillStyle = 'rgba(43,13,9,.6)'; c.font = '600 28px Fredoka, sans-serif'; c.fillText('+ lo que esté por confirmar', CX + CW - 56, ty + 152); }
-
-    // Pie: dónde pedir
     c.textAlign = 'center'; c.fillStyle = CREAM; c.font = '600 38px Fredoka, sans-serif';
     c.fillText('¿Se te antojó? Pide el tuyo en', W / 2, 1640);
     c.font = '400 74px Anton, Impact, sans-serif'; c.fillText('CHILITOBITES.GITHUB.IO', W / 2, 1722);
     c.fillStyle = GOLD; c.font = '600 32px Fredoka, sans-serif';
     c.fillText('@chilito_bites  ·  WhatsApp 321 622 9216', W / 2, 1776);
-
-    return new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));
+    return cv;
   }
 
-  let shareFile = null, shareURL = null, shareFrom = null;
-  async function openShare() {
+  // Foto para mandarle el pedido a Chilito Bites por WhatsApp: tiquete con todo, la nota y un código
+  async function waImage(code) {
+    const W = 1080, CREAM = '#fff1d6', BROWN = '#2b0d09', GOLD = '#f2d29b', RED = '#b5221b';
+    const cv = document.createElement('canvas'); cv.width = W;
+    let c = cv.getContext('2d');
+    const { logo, hero } = await loadArt();
+    const note = ($('#cart-note').value || '').trim();
+
+    const MAXR = 10;
+    let rows = cart.slice(), more = 0;
+    if (rows.length > MAXR) { more = rows.length - (MAXR - 1); rows = rows.slice(0, MAXR - 1); }
+    const pend = cart.some(x => !x.p);
+    const ROW = 104, nRows = rows.length + (more ? 1 : 0);
+    const CX = 50, CW = W - 100, cardTop = 500;
+    c.font = '600 34px Nunito, sans-serif';
+    const noteLines = note ? wrapText(c, note, CW - 150, 6) : [];
+    const listTop = cardTop + 78, ty = listTop + nRows * ROW + 6;
+    const totH = pend ? 186 : 160, noteH = noteLines.length ? 92 + noteLines.length * 46 : 0;
+    const cardBottom = ty + totH + (noteH ? noteH + 24 : 0) + 24;
+    const H = Math.max(1350, cardBottom + 190);
+    cv.height = H; c = cv.getContext('2d');
+
+    paintBg(c, W, H, 1225);
+    // Si sobra espacio (pedidos cortos), el tiquete queda centrado entre el borde de arriba y el pie
+    const off = Math.round((H - (cardBottom + 190)) / 2);
+    c.save(); c.translate(0, off);
+    // Encabezado
+    if (logo) {
+      const lh = 112, lw = lh * logo.width / logo.height;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 20; c.shadowOffsetY = 8; c.drawImage(logo, 54, 52, lw, lh); c.restore();
+    }
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.font = '400 140px Anton, Impact, sans-serif';
+    c.fillStyle = '#4a0f09'; c.fillText('MI PEDIDO', 58, 320);
+    c.fillStyle = CREAM; c.fillText('MI PEDIDO', 58, 310);
+    let fecha = '';
+    try { fecha = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date()); } catch (e) { fecha = ''; }
+    c.font = '600 34px Fredoka, sans-serif'; c.fillStyle = GOLD; c.fillText(fecha, 62, 370);
+    // código del pedido
+    c.font = '700 28px Fredoka, sans-serif';
+    const chip = `PEDIDO ${code}`, cw = c.measureText(chip).width + 44;
+    rrect(c, 58, 396, cw, 54, 27); c.fillStyle = GOLD; c.fill();
+    c.fillStyle = BROWN; c.fillText(chip, 80, 433);
+    // tarjeta
+    c.save(); c.shadowColor = 'rgba(20,4,2,.45)'; c.shadowBlur = 44; c.shadowOffsetY = 22;
+    rrect(c, CX, cardTop, CW, cardBottom - cardTop, 46); c.fillStyle = CREAM; c.fill(); c.restore();
+    // tazón (encima de la tarjeta, a la derecha)
+    if (hero) {
+      const hw = 410, hh = hw * hero.height / hero.width;
+      c.save(); c.shadowColor = 'rgba(20,4,2,.5)'; c.shadowBlur = 40; c.shadowOffsetY = 24;
+      c.translate(852, cardTop - hh * .42); c.rotate(.12); c.drawImage(hero, -hw / 2, -hh / 2, hw, hh); c.restore();
+    }
+    const dash = drawRows(c, rows, more, CX, CW, listTop, ROW, nRows);
+    drawTotal(c, CX, CW, ty, dash);
+    if (noteH) {
+      const ny = ty + totH + 6;
+      rrect(c, CX + 40, ny, CW - 80, noteH, 28); c.fillStyle = '#f6e0b6'; c.fill();
+      c.textAlign = 'left'; c.fillStyle = RED; c.font = '400 36px Anton, Impact, sans-serif'; c.fillText('NOTA', CX + 78, ny + 58);
+      c.fillStyle = BROWN; c.font = '600 34px Nunito, sans-serif';
+      noteLines.forEach((l, i) => c.fillText(l, CX + 78, ny + 106 + i * 46));
+    }
+    c.restore();
+    // pie
+    c.textAlign = 'center'; c.fillStyle = CREAM; c.font = '600 34px Fredoka, sans-serif';
+    c.fillText('Pedido hecho en chilitobites.github.io', W / 2, H - 96);
+    c.fillStyle = GOLD; c.font = '600 30px Fredoka, sans-serif';
+    c.fillText(XMAS ? '¡Feliz Navidad! · Chilito Bites · Pasto, Nariño' : 'Chilito Bites · Pasto, Nariño', W / 2, H - 50);
+    return cv;
+  }
+
+  const WA_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  let shareFile = null, shareURL = null, shareFrom = null, shareMode = 'story', sharePng = null, waCaption = '', canShareNow = false;
+  const canClip = () => !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) && (typeof ClipboardItem.supports !== 'function' || ClipboardItem.supports('image/png'));
+
+  async function openShare(mode = 'story') {
     if (!cart.length) return;
+    shareMode = mode;
+    const wa = mode === 'wa';
     shareFrom = document.activeElement;
-    const box = $('#share-box'), img = $('#share-img'), go = $('#share-go'), dl = $('#share-dl');
-    box.classList.add('is-loading'); img.removeAttribute('src'); go.hidden = true; dl.hidden = true;
+    const box = $('#share-box'), img = $('#share-img'), go = $('#share-go'), dl = $('#share-dl'), wab = $('#share-wa'), txt = $('#share-text'), tip = $('#share-tip');
+    $('#share').classList.toggle('is-wa', wa);
+    $('#share-title').textContent = wa ? '¡Tu pedido está listo!' : "Tu pedido, listo pa' presumir";
+    box.style.aspectRatio = wa ? '4 / 5' : '9 / 16';
+    box.classList.add('is-loading'); img.removeAttribute('src');
+    go.hidden = true; dl.hidden = true; txt.hidden = true;
+    wab.hidden = !wa; wab.disabled = true; wab.innerHTML = WA_ICO + '<span>Preparando la foto…</span>';
+    tip.innerHTML = wa ? 'Estamos armando la foto de tu pedido…' : 'Súbela a tus historias o mándala por WhatsApp y etiquétanos: <b>@chilito_bites</b>';
     $('#share').hidden = false;
     if (motion) gsap.fromTo('.share-card', { y: 40, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .45, ease: 'back.out(1.6)' });
     setTimeout(() => $('#share-close').focus(), 60);
-    let blob = null;
-    try { blob = await orderImage(); } catch (e) { blob = null; }
-    if ($('#share').hidden) return;
+
+    const code = orderCode();
+    let cv = null, blob = null;
+    try { cv = wa ? await waImage(code) : await orderImage(); blob = await blobOf(cv, 'image/jpeg', .9); } catch (e) { blob = null; }
+    if ($('#share').hidden || shareMode !== mode) return;
     if (!blob) { $('.share-load').textContent = 'No pudimos crear la imagen. Intenta de nuevo.'; return; }
     if (shareURL) URL.revokeObjectURL(shareURL);
     shareURL = URL.createObjectURL(blob);
-    try { shareFile = new File([blob], 'pedido-chilito-bites.jpg', { type: 'image/jpeg' }); } catch (e) { shareFile = null; }
-    img.src = shareURL; dl.href = shareURL;
+    const name = wa ? `pedido-${code}.jpg` : 'pedido-chilito-bites.jpg';
+    try { shareFile = new File([blob], name, { type: 'image/jpeg' }); } catch (e) { shareFile = null; }
+    img.src = shareURL; dl.href = shareURL; dl.setAttribute('download', name);
+    box.style.aspectRatio = `${cv.width} / ${cv.height}`;
     box.classList.remove('is-loading');
-    const canShare = !!(shareFile && navigator.canShare && navigator.share && navigator.canShare({ files: [shareFile] }));
-    go.hidden = !canShare; dl.hidden = false;
-    dl.classList.toggle('red', !canShare); dl.classList.toggle('ghost', canShare);
-    dl.textContent = canShare ? 'Descargar' : 'Descargar imagen';
+    canShareNow = !!(shareFile && navigator.canShare && navigator.share && navigator.canShare({ files: [shareFile] }));
+
+    if (!wa) {
+      go.hidden = !canShareNow; dl.hidden = false;
+      dl.classList.toggle('red', !canShareNow); dl.classList.toggle('ghost', canShareNow);
+      dl.textContent = canShareNow ? 'Descargar' : 'Descargar imagen';
+      return;
+    }
+    const total = cart.reduce((s, x) => s + x.p * x.q, 0), pend = cart.some(x => !x.p);
+    const note = ($('#cart-note').value || '').trim();
+    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}.${note ? `\nNota: ${note}` : ''}`;
+    sharePng = null;
+    if (!canShareNow && canClip()) { try { sharePng = await blobOf(cv, 'image/png'); } catch (e) { sharePng = null; } }
+    if ($('#share').hidden || shareMode !== mode) return;
+    wab.disabled = false;
+    dl.hidden = false; dl.classList.remove('red'); dl.classList.add('ghost'); dl.textContent = 'Descargar foto';
+    txt.hidden = false; txt.href = waLink(message());
+    if (canShareNow) {
+      wab.innerHTML = WA_ICO + '<span>Enviar foto por WhatsApp</span>';
+      tip.innerHTML = 'Toca el botón, elige <b>WhatsApp</b> y luego el chat de <b>Chilito Bites</b> (321 622 9216). La foto ya lleva todo tu pedido.';
+      txt.textContent = '¿No te aparece el chat? Ábrelo aquí primero';
+      txt.href = waLink(waCaption);
+    } else {
+      wab.innerHTML = WA_ICO + `<span>${sharePng ? 'Copiar foto y abrir WhatsApp' : 'Descargar foto y abrir WhatsApp'}</span>`;
+      tip.innerHTML = sharePng
+        ? `Abrimos el chat de Chilito Bites: pega la foto con <b>${isMac ? '⌘ + V' : 'Ctrl + V'}</b> y envíala.`
+        : 'Se descarga la foto y abrimos el chat de Chilito Bites: adjúntala con el clip 📎 y envíala.';
+      txt.textContent = 'Prefiero enviar el pedido solo como texto';
+    }
+  }
+  function downloadShare() {
+    if (!shareURL) return;
+    const a = document.createElement('a'); a.href = shareURL; a.download = shareFile ? shareFile.name : 'pedido-chilito-bites.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  // Computador (o celular sin "compartir"): copia la foto, o la descarga, y abre el chat de Chilito Bites
+  function sendWithoutShare() {
+    let copying = false;
+    if (sharePng) {
+      try {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': sharePng })])
+          .then(() => toast(`Foto copiada · pégala en el chat con ${isMac ? '⌘ + V' : 'Ctrl + V'}`), () => { downloadShare(); toast('Foto descargada · adjúntala en el chat'); });
+        copying = true;
+      } catch (e) { copying = false; }
+    }
+    if (!copying) { downloadShare(); toast('Foto descargada · adjúntala en el chat'); }
+    window.open(waLink(waCaption), '_blank', 'noopener');
   }
   function closeShare() {
     const done = () => { $('#share').hidden = true; if (shareFrom && document.contains(shareFrom)) shareFrom.focus({ preventScroll: true }); };
@@ -1800,7 +1953,7 @@
   function shareKeys(e) {
     if (e.key === 'Escape') { e.preventDefault(); closeShare(); return; }
     if (e.key === 'Tab') {
-      const f = $$('#share button, #share a[href]').filter(el => !el.hidden && el.offsetParent);
+      const f = $$('#share button, #share a[href]').filter(el => !el.hidden && !el.disabled && el.offsetParent);
       if (!f.length) return;
       const i = f.indexOf(document.activeElement);
       if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -1808,12 +1961,20 @@
     }
   }
   function bindShare() {
-    $('#cart-share').addEventListener('click', openShare);
+    $('#cart-share').addEventListener('click', () => openShare('story'));
+    $('#cart-send').addEventListener('click', e => { e.preventDefault(); if (cart.length) openShare('wa'); });
     $('#share-close').addEventListener('click', closeShare);
     $('#share').addEventListener('click', e => { if (e.target === e.currentTarget) closeShare(); });
     $('#share-go').addEventListener('click', () => {
       if (!shareFile || !navigator.share) return;
       navigator.share({ files: [shareFile], title: 'Mi pedido de Chilito Bites' }).catch(() => { /* la persona canceló */ });
+    });
+    $('#share-wa').addEventListener('click', () => {
+      if (shareMode !== 'wa' || !shareFile) return;
+      if (!canShareNow) { sendWithoutShare(); return; }
+      navigator.share({ files: [shareFile], text: waCaption, title: 'Mi pedido de Chilito Bites' })
+        .then(() => toast('¡Listo! Ya te confirmamos por WhatsApp 🌶️'))
+        .catch(err => { if (!err || err.name !== 'AbortError') sendWithoutShare(); });
     });
     $('#share-dl').addEventListener('click', e => { if (!shareURL) e.preventDefault(); else toast('Imagen guardada'); });
   }
