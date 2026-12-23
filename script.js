@@ -1250,7 +1250,7 @@
     const chosen = new Set();
     $('#bags').innerHTML = PAQUETE.map((b, i) => `
       <button type="button" class="bag" aria-pressed="false" data-bag="${i}">
-        <img src="img/${b.img}.webp" alt="" loading="lazy">
+        <img src="img/${b.img}.webp?v=2" alt="" loading="lazy">
         <span>${esc(b.n)}<small>${esc(b.s)}</small></span>
       </button>`).join('');
     const draw = () => {
@@ -1266,7 +1266,7 @@
       const i = +b.dataset.bag;
       chosen.has(i) ? chosen.delete(i) : chosen.add(i);
       b.setAttribute('aria-pressed', chosen.has(i));
-      if (chosen.has(i)) fly($('img', b), $('#pouch'), `<img src="img/${PAQUETE[i].img}.webp" alt="" style="width:100%;height:100%;object-fit:contain">`);
+      if (chosen.has(i)) fly($('img', b), $('#pouch'), `<img src="img/${PAQUETE[i].img}.webp?v=2" alt="" style="width:100%;height:100%;object-fit:contain">`);
       draw();
     });
     $('#pouch-add').addEventListener('click', e => {
