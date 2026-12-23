@@ -95,18 +95,18 @@
 
   // Gomitas para armar tu paquete (todas valen lo mismo; el precio se confirma por WhatsApp)
   const PAQUETE = [
-    { n: 'Nanos', s: 'Trululu con Nanos', img: 'nanos' },
-    { n: 'Tortugas', s: 'Trolli Ninja', img: 'tortugas' },
-    { n: 'Aros', s: 'Trululu aros', img: 'aros' },
-    { n: 'Tiburones', s: 'Trolli tiburones', img: 'tiburones' },
-    { n: 'Gusanos Grissly', s: 'Gusanos ácidos', img: 'grissly' },
-    { n: 'Gusanos Trululu', s: 'Gusanos ácidos', img: 'gusanos-trululu' },
-    { n: 'Banderas', s: 'Fini cintas', img: 'banderas' }
+    { n: 'Nanos', s: 'Trululu con Nanos', img: 'nanos', w: 274 },
+    { n: 'Tortugas', s: 'Trolli Ninja', img: 'tortugas', w: 277 },
+    { n: 'Aros', s: 'Trululu aros', img: 'aros', w: 275 },
+    { n: 'Tiburones', s: 'Trolli tiburones', img: 'tiburones', w: 267 },
+    { n: 'Gusanos Grissly', s: 'Gusanos ácidos', img: 'grissly', w: 249 },
+    { n: 'Gusanos Trululu', s: 'Gusanos ácidos', img: 'gusanos-trululu', w: 273 },
+    { n: 'Banderas', s: 'Fini cintas', img: 'banderas', w: 166 }
   ];
 
   const ADICIONES = [
     { n: 'Chamoy', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#7a1420', ico: 'botella', a: '#7a1420' },
-    { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#f6e0b6', img: 'tajin' },
+    { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#f6e0b6', img: 'tajin-ico', iw: 66, ih: 180 },
     { n: 'Tamarindo', o: [['40 g', 4000], ['80 g', 8000], ['120 g', 12000]], c: '#8a4a1c', ico: 'tamarindo' },
     { n: 'Salsa ácida', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#f2d29b', ico: 'botella', a: '#3a5a2c' }
   ];
@@ -131,7 +131,9 @@
   const debounce = (fn, ms = 180) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
   if (hasGsap) {
     gsap.registerPlugin(ScrollTrigger);
-    ScrollTrigger.config({ ignoreMobileResize: true });
+    // Sin recálculo extra al terminar de leer la página: las secciones fijas ya piden uno al crearse,
+    // y vuelve a hacerlo al cargar las fotos (cada recálculo cuesta en celulares lentos)
+    ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,load,resize' });
   }
 
   // Números al azar pero siempre iguales (para que los dibujos no cambien en cada visita)
@@ -413,10 +415,12 @@
       }
       return g;
     };
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
-      <g class="pat-a">${layer(7, 4, 1.1, 1.9, ['var(--p1)', 'var(--p2)'])}</g>
-      <g class="pat-b">${layer(6, 3, .7, 1.2, ['var(--p2)', 'var(--p3)'])}</g>
-    </svg>`;
+    // El fondo se arma como una sola imagen (no cientos de piezas sueltas): la página carga y se mueve más liviana
+    const cs = getComputedStyle(el), v = n => cs.getPropertyValue(n).trim() || '#000';
+    const defs = ['p-leaf', 'p-chili', 'p-lime', 'p-burst'].map(id => { const sy = document.getElementById(id); return sy ? sy.outerHTML : ''; }).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>`
+      + `<g>${layer(7, 4, 1.1, 1.9, [v('--p1'), v('--p2')])}</g><g>${layer(6, 3, .7, 1.2, [v('--p2'), v('--p3')])}</g></svg>`;
+    el.innerHTML = `<img alt="" decoding="async" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">`;
   }
 
   /* Gomitas flotantes */
@@ -1338,7 +1342,7 @@
     const NS = 'http://www.w3.org/2000/svg';
     $('#bags').innerHTML = PAQUETE.map((b, i) => `
       <button type="button" class="bag" aria-pressed="false" data-bag="${i}">
-        <img src="img/${b.img}.webp?v=2" alt="" loading="lazy">
+        <img src="img/${b.img}-s.webp" alt="" width="${b.w}" height="320" loading="lazy" decoding="async">
         <span>${esc(b.n)}<small>${esc(b.s)}</small></span>
       </button>`).join('');
     const bowl = $('#pbowl');
@@ -1397,7 +1401,7 @@
     const sink = (b, img) => {
       const ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1, h = BAG_W * ratio;
       const g = document.createElementNS(NS, 'g');
-      g.innerHTML = `<image href="img/${PAQUETE[b].img}.webp?v=2" x="${-BAG_W / 2}" y="${(-h / 2).toFixed(1)}" width="${BAG_W}" height="${h.toFixed(1)}"/>`;
+      g.innerHTML = `<image href="img/${PAQUETE[b].img}-s.webp" x="${-BAG_W / 2}" y="${(-h / 2).toFixed(1)}" width="${BAG_W}" height="${h.toFixed(1)}"/>`;
       dropG.appendChild(g);
       gsap.fromTo(g, { x: 120, y: 6, rotation: -20 }, { y: 120 + h / 2, rotation: 14, duration: .5, ease: 'power2.in', onComplete: () => g.remove() });
     };
@@ -1465,7 +1469,7 @@
     $('#adds').innerHTML = ADICIONES.map((a, i) => `
       <article class="addon" data-addon="${i}">
         <div class="addon-top">
-          <span class="addon-ico" style="--c:${a.c}">${a.img ? `<img src="img/${a.img}.webp" alt="" loading="lazy">` : `<svg viewBox="${a.ico === 'tamarindo' ? '0 0 100 60' : '0 0 60 100'}" style="--a:${a.a || '#7a1420'}"><use href="#${a.ico}"/></svg>`}</span>
+          <span class="addon-ico" style="--c:${a.c}">${a.img ? `<img src="img/${a.img}.webp" alt="" width="${a.iw}" height="${a.ih}" loading="lazy" decoding="async">` : `<svg viewBox="${a.ico === 'tamarindo' ? '0 0 100 60' : '0 0 60 100'}" style="--a:${a.a || '#7a1420'}"><use href="#${a.ico}"/></svg>`}</span>
           <h4>${esc(a.n)}</h4>
         </div>
         <div class="chips" role="radiogroup" aria-label="Tamaño de ${esc(a.n)}">${a.o.map((o, k) => `<button type="button" class="chip" role="radio" aria-checked="${k === 0}" data-k="${k}">${esc(o[0])}</button>`).join('')}</div>
@@ -2115,6 +2119,7 @@
     let tick = 0;
     gsap.ticker.add(time => {
       if (coarse && (tick++ & 1)) return; // en celular basta con la mitad de cuadros
+      if (document.body.classList.contains('no-scroll')) return; // con el pedido abierto las cintas se quedan quietas detrás
       [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => {
         if (!rb || !rb.live) return;
         rb.shape(time + rb.phase);
@@ -2472,19 +2477,29 @@
     if (now === lastSig && doRefresh.done) return;
     lastSig = now; doRefresh.done = true;
     fitAll(); layout(); [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => rb && rb.rebuild());
-    // Si la página aún no termina de cargar, ScrollTrigger se recalcula solo al final (no hace falta dos veces)
-    if (motion && document.readyState === 'complete') ScrollTrigger.refresh();
   };
   doRefresh.done = document.fonts ? document.fonts.status === 'loaded' : true;
+  // Con animaciones, ScrollTrigger se recalcula solo (al cargar las fotos y al cambiar el tamaño de la pantalla);
+  // justo antes de cada recálculo se ajustan los textos y las cintas, así se mide todo una sola vez
+  if (motion) ScrollTrigger.addEventListener('refreshInit', doRefresh);
   let refT;
-  const refresh = () => { clearTimeout(refT); refT = setTimeout(doRefresh, 40); };
+  const refresh = () => {
+    clearTimeout(refT);
+    refT = setTimeout(() => {
+      if (sig() === lastSig && doRefresh.done) return;
+      if (motion && document.readyState === 'complete') ScrollTrigger.refresh(); // llama a doRefresh primero
+      else doRefresh();
+    }, 40);
+  };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
-  window.addEventListener('load', refresh);
-  let rw = window.innerWidth;
-  window.addEventListener('resize', () => {
-    if (Math.abs(window.innerWidth - rw) < 2) return;
-    rw = window.innerWidth;
-    clearTimeout(window._fitT);
-    window._fitT = setTimeout(refresh, 150);
-  });
+  if (!motion) {
+    window.addEventListener('load', refresh);
+    let rw = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (Math.abs(window.innerWidth - rw) < 2) return;
+      rw = window.innerWidth;
+      clearTimeout(window._fitT);
+      window._fitT = setTimeout(refresh, 150);
+    });
+  }
 })();
