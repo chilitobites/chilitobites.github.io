@@ -512,7 +512,7 @@ html.motion .slide.m-on .m-drop .mf { animation-name: m-drip; }
 .candy:hover { rotate: 0deg; translate: 0 -6px; }
 .candy-art {
   height: var(--art-h, clamp(150px, 22svh, 210px)); border-radius: 20px; background: var(--c, var(--cream-2));
-  display: grid; place-items: center; overflow: hidden; position: relative;
+  display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; position: relative;
 }
 .candy-art::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.45), transparent 55%); }
 .candy-art img, .candy-art svg { position: relative; max-width: 82%; max-height: 86%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 14px 12px rgba(43,13,9,.35)); }
