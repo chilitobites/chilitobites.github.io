@@ -446,7 +446,7 @@ html.motion .slide.m-on .m-drop .mf { animation-name: m-drip; }
 .size[aria-checked="true"] { background: var(--ink); color: var(--bg); }
 .size[aria-checked="true"] b { background: var(--bg); color: var(--ink); }
 .slide-buy .btn { --b: var(--ink); --t: var(--bg); width: 100%; }
-.slide-buy .quick { font-family: var(--brand); font-weight: 600; font-size: 14px; text-align: center; text-decoration: underline; text-underline-offset: 3px; opacity: .9; }
+.slide-buy .quick { font-family: var(--brand); font-weight: 600; font-size: 14px; text-align: center; text-decoration: underline; text-underline-offset: 3px; opacity: .9; display: inline-block; padding-top: 10px; margin-top: -10px; }
 .show-dots {
   position: absolute; z-index: 6; left: 50%; bottom: clamp(18px, 3.5svh, 34px); transform: translateX(-50%);
   display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgba(0,0,0,.22);
@@ -472,7 +472,7 @@ html.motion .slide.m-on .m-drop .mf { animation-name: m-drip; }
   .size .sz-n { display: none; }
   .sz-w::before { content: none; }
   .slide-buy .btn { min-height: 46px; }
-  .slide-buy .quick { align-self: center; padding: 0 6px; font-size: 13px; }
+  .slide-buy .quick { align-self: center; padding: 14px 6px; margin: -14px -6px; font-size: 13px; }
   .size[aria-checked="true"] b { color: var(--bg); }
   .show-dots { bottom: 12px; }
   .show-dots button { height: 30px; padding: 0 10px; font-size: 12px; }
@@ -738,6 +738,7 @@ html:not(.motion) .gm { --speck: 1 !important; --chamoy: .5 !important; }
 .info-card h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 34px; line-height: 1; color: var(--gold); }
 .info-card a { text-decoration: none; }
 .info-card a b { text-decoration: underline; text-underline-offset: 3px; }
+.info-card p a { display: inline-block; padding: 5px 0; margin: -5px 0; }
 .status-line { font-family: var(--brand); font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .status-line::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #a6c77f; box-shadow: 0 0 0 4px rgba(166,199,127,.25); }
 .status-line.is-closed::before { background: #ff8a6a; box-shadow: 0 0 0 4px rgba(255,138,106,.25); }

@@ -1175,8 +1175,9 @@
     });
   }
 
+  const IMG_DIM = { pulparindo: [900, 377], lucas: [180, 444], takis: [568, 588] };
   function candyArt(d) {
-    if (d.img) return `<img src="img/${d.img}.webp" alt="${esc(d.n)}" loading="lazy"${d.wide ? ' class="wide"' : ''}>`;
+    if (d.img) return `<img src="img/${d.img}.webp" alt="${esc(d.n)}" width="${IMG_DIM[d.img][0]}" height="${IMG_DIM[d.img][1]}" loading="lazy"${d.wide ? ' class="wide"' : ''}>`;
     return `<svg viewBox="0 0 100 170" role="img" aria-label="${esc(d.n)}" style="--a:${d.a};--b:${d.b}"><use href="#${d.dib}"/></svg>`;
   }
   function renderDulces() {
@@ -1199,7 +1200,7 @@
     // Cada pieza va en una cajita que la centra; la animación mueve solo lo de adentro
     const pos = (l, t, h, rot, z) => `class="it" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}"`;
     const bowl = (k, l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z).replace('class="it"', 'class="it bw"')}><img class="it-in" src="img/tazon-${k}.webp" alt="" width="${TAZON[k].w}" height="${TAZON[k].h}" loading="lazy"></span>`;
-    const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" loading="lazy"></span>`;
+    const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" width="${IMG_DIM[n][0]}" height="${IMG_DIM[n][1]}" loading="lazy"></span>`;
     const svg = (sym, a, b, l, t, h, rot, z = 3) => `<span ${pos(l, t, h, rot, z)}><svg class="it-in" viewBox="0 0 100 170" style="aspect-ratio:100/170;--a:${a};--b:${b}"><use href="#${sym}"/></svg></span>`;
     if (v === 'triple') return bowl('ahogadas', 30, 38, 36, -6) + bowl('empanizadas', 70, 38, 36, 6) + bowl('enchiladas', 50, 64, 42, 0, 2);
     if (v === 'doble') return bowl('ahogadas', 37, 38, 42, -5) + bowl('empanizadas', 62, 64, 42, 5, 2);
