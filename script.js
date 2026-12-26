@@ -2616,14 +2616,13 @@
     gsap.to('#paquete .pat', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '#paquete', start: 'top bottom', end: 'bottom top', scrub: .6 } });
     // Carta
     gsap.from('.carta-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#carta', start: 'top 70%' } });
-    // Al por mayor: las bolsas caen dentro de la caja
+    // Al por mayor: los tazones caen dentro de la caja
     gsap.from('.mayor-copy > :not(.mayor-list), .mayor-list li', { y: 40, opacity: 0, stagger: .07, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#mayoristas', start: 'top 60%' } });
     gsap.timeline({ scrollTrigger: { trigger: '#mayor-art', start: 'top 68%' } })
       .from('.mayor-sun', { scale: 0, rotation: -60, duration: .9, ease: 'expo.out' }, 0)
       .from('.box-front, .box-back, .box-seal', { y: 70, opacity: 0, duration: .6, ease: 'back.out(1.6)' }, .1)
-      .from('.mb', { y: () => -$('#mayor-art').offsetHeight * .8, rotation: () => gsap.utils.random(-50, 50), opacity: 0, stagger: .13, duration: .75, ease: 'bounce.out' }, .45)
-      .from('.mayor-bowl', { x: 120, opacity: 0, duration: .7, ease: 'back.out(1.5)' }, .8)
-      .from('.mayor-chili', { x: -80, rotation: -120, opacity: 0, duration: .7, ease: 'back.out(1.5)' }, .9)
+      .from('.mb', { y: () => -$('#mayor-art').offsetHeight * .8, rotation: () => gsap.utils.random(-18, 18), opacity: 0, stagger: .15, duration: .75, ease: 'bounce.out' }, .45)
+      .from('.mayor-chili', { x: k => k ? 80 : -80, rotation: k => k ? 120 : -120, opacity: 0, duration: .7, ease: 'back.out(1.5)' }, .9)
       .fromTo('.box-front', { scaleY: 1 }, { scaleY: .95, transformOrigin: '50% 100%', duration: .09, repeat: 5, yoyo: true, ease: 'none' }, .82);
     // Preguntas
     gsap.from('.faq-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#preguntas', start: 'top 65%' } });
