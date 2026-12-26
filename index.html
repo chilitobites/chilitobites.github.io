@@ -90,10 +90,11 @@
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=31">
+<link rel="stylesheet" href="styles.css?v=32">
 <script>
   /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
   document.documentElement.classList.add('js');
+  try { if (sessionStorage.getItem('chilito-ligero') === '1' && !/[?&]ligero=0/.test(location.search)) document.documentElement.classList.add('ligero'); } catch (e) {}
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
   /* Modo navideño: del 1 de diciembre al 3 de enero (?navidad=1 o ?navidad=0 para probar) */
   (function () {
@@ -207,7 +208,18 @@
 
     <div class="hero-bag">
       <div class="hero-bag-in">
-        <img id="hero-img" src="img/bolsa-gomitas.webp" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900">
+        <img id="hero-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900">
+        <script>
+          /* Pone la foto de la portada de una vez, sin esperar a script.js, y no descarga la que no se usa */
+          (function () {
+            var k = document.documentElement.getAttribute('data-portada'), i = document.getElementById('hero-img');
+            if (k === 'bolsa') { i.src = 'img/bolsa-gomitas.webp'; return; }
+            i.sizes = '(max-width: 760px) 94vw, 48vw';
+            i.srcset = 'img/tazon-' + k + '-800.webp 800w, img/tazon-' + k + '.webp 1100w';
+            i.src = 'img/tazon-' + k + '.webp';
+          })();
+        </script>
+        <noscript><img src="img/bolsa-gomitas.webp" alt="Bolsa de gomitas enchiladas Chilito Bites" width="579" height="900"></noscript>
         <span class="hero-bag-shadow" aria-hidden="true"></span>
       </div>
     </div>
@@ -279,7 +291,7 @@
       <div class="papel" aria-hidden="true"></div>
       <p class="dulces-bg" aria-hidden="true"><span>DULCES MEXICANOS</span> <span>DULCES MEXICANOS</span></p>
       <div class="dulces-head">
-        <p class="kicker"><span></span>Directo de México</p>
+        <p class="kicker"><span></span>Con sabor a México</p>
         <h2 id="dulces-title">Dulces <br>mexicanos</h2>
         <p class="dulces-note">Desliza y agrega los que quieras a tu pedido.</p>
       </div>
@@ -558,6 +570,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=31"></script>
+<script src="script.js?v=32"></script>
 </body>
 </html>

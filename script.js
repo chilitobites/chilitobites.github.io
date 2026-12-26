@@ -70,10 +70,10 @@
   ];
 
   const COMBOS = [
-    { n: 'Triple antojo', p: 23000, it: ['1 gomita enchilada de 100 g', '1 gomita ahogada de 100 g', '1 gomita empanizada de 100 g'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
-    { n: 'Doble antojo', p: 31000, it: ['1 gomita ahogada de 200 g', '1 gomita empanizada de 200 g'], cc: '#f2d29b', ct: '#2b0d09', vis: 'doble' },
-    { n: 'Antojito mexicano', p: 11000, it: ['1 gomita enchilada de 100 g', '1 Pulparindo', '1 paleta de sandía'], cc: '#3a5a2c', ct: '#fff1d6', vis: 'mexicano' },
-    { n: 'Antojito explosión', p: 14000, it: ['1 gomita enchilada de 100 g', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#6b3420', ct: '#fff1d6', vis: 'explosion' }
+    { n: 'Triple antojo', p: 23000, it: ['100 g de gomitas enchiladas', '100 g de gomitas ahogadas', '100 g de gomitas empanizadas'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
+    { n: 'Doble antojo', p: 31000, it: ['200 g de gomitas ahogadas', '200 g de gomitas empanizadas'], cc: '#f2d29b', ct: '#2b0d09', vis: 'doble' },
+    { n: 'Antojito mexicano', p: 11000, it: ['100 g de gomitas enchiladas', '1 Pulparindo', '1 paleta de sandía'], cc: '#3a5a2c', ct: '#fff1d6', vis: 'mexicano' },
+    { n: 'Antojito explosión', p: 14000, it: ['100 g de gomitas enchiladas', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#6b3420', ct: '#fff1d6', vis: 'explosion' }
   ];
 
   const FRUTA = {
@@ -120,6 +120,14 @@
   const waLink = txt => `https://api.whatsapp.com/send?phone=${WHATSAPP}${txt ? '&text=' + encodeURIComponent(txt) : ''}`;
   const mqMobile = window.matchMedia('(max-width: 900px)');
   const isMobile = () => mqMobile.matches;
+
+  // Al volver a dibujar una lista, el teclado se queda en el mismo botón
+  function conFoco(box, draw) {
+    const a = document.activeElement, sel = a && a !== box && box.contains(a)
+      ? Object.entries(a.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}=${JSON.stringify(v)}]`).join('') : '';
+    draw();
+    if (sel && !document.contains(a)) { const b = $(sel, box); if (b) b.focus({ preventScroll: true }); }
+  }
 
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (!hasGsap) doc.classList.remove('motion');
@@ -493,7 +501,7 @@
     const gi = Math.max(0, GOMITAS.findIndex(x => x.key === PORTADA.key)), g = GOMITAS[gi];
     const ver = $('.hero-copy a[href="#gomitas"]');
     if (ver) { ver.dataset.sabor = gi; ver.setAttribute('aria-label', `Ver las ${g.n.toLowerCase()}`); }
-    if (PORTADA.key === 'bolsa') return;
+    if (PORTADA.key === 'bolsa') return; // la foto ya la puso index.html
     const t = TAZON[PORTADA.key], tag = $('.hero-tag'), sub = $('.hero-sub');
     if (tag) tag.innerHTML = g.tag.replace('<br>', ' <br>');
     if (sub) sub.textContent = g.d;
@@ -872,7 +880,7 @@
   // Cierre: baja hasta el centro, donde cae la gota
   function finalGeo(wrap) {
     const [W, H] = sizeOf(wrap), portrait = W < 760, w = ribWidth(W, portrait), rw = w[1];
-    const guide = [[-60, H * .3], [W * .2, H * .14], [W * .36, H * .3], [W * .46, H * .52], [W * .5, H * .9]];
+    const guide = [[-60, H * .3], [W * .2, H * .14], [W * .36, H * .3], [W * .46, H * .48], [W * .5, H * .79]];
     const avoid = [[W * .5 - 90, H * .55, W * .5 + 90, H + 40]];
     return { W, H, w, rw, guide, avoid, zone: [-200, 0, W + 200, H], loops: [1, 2], dMin: Math.max(rw * 1.5, 18), dMax: Math.min(H * .22, portrait ? 50 : 100), amp: portrait ? 4 : 6, lambda: portrait ? 320 : 700 };
   }
@@ -886,7 +894,8 @@
     const bp = $$('g > path', back), fp = front ? $$('g > path', front) : [], all = [...bp, ...fp], clipEl = $('clipPath path', back);
     const seed = Math.floor(Math.random() * 1e9);
     const st = { p: 0 };
-    let G = null, R = null, tpl = [], base = [], wts = [], lastKey = '', sf = 0, son = 0;
+    let G = null, R = null, lastKey = '', sf = 0, son = 0, vivo = false;
+    const svgs = [back, front].filter(Boolean).map(w => $('svg', w));
     // Navidad: rayas del bastón, del mismo ancho de la cinta, solo donde la cinta ya está dibujada
     const stripes = (el, segs) => {
       const on = [];
@@ -933,8 +942,8 @@
       [bp, fp].forEach(set => set.forEach(el => { el.setAttribute('d', R.d); el.setAttribute('stroke-width', wOf(el)); }));
       clipEl.setAttribute('d', R.clip || 'M-4000 -4000H9000V9000H-4000Z');
       back.dataset.fit = R.score == null ? '' : R.score;
-      tpl = R.d.split(NUM); base = R.d.match(NUM).map(Number);
       if (XMAS) {
+        const base = R.d.match(NUM).map(Number);
         // largo real de la cinta (curvas de Bézier) para que las rayas queden del mismo tamaño en todas
         let L = 0;
         for (let j = 2; j + 5 < base.length; j += 6) {
@@ -945,24 +954,16 @@
         const P = G.rw * 2.7;
         sf = P / Math.max(L, 1); son = sf * .5;
       }
-      // Cerca de la bolsa la cinta casi no se mece, para que no se despegue
-      wts = [];
-      for (let i = 0; i < base.length; i += 2) {
-        if (!G.bag) { wts.push(1); continue; }
-        const dx = (base[i] - G.bag.cx) / (G.bag.bw * .8), dy = (base[i + 1] - G.bag.cy) / (G.bag.bh * .62);
-        wts.push(1 - .92 * Math.exp(-(dx * dx + dy * dy)));
-      }
+      // Se mece como un columpio con el centro en el plato: cerca casi no se mueve y las puntas suben y bajan.
+      // Lo mueve la tarjeta gráfica (CSS), sin volver a dibujar la cinta.
+      const cx = G.bag ? G.bag.cx : G.W / 2, cy = G.bag ? G.bag.cy : G.H / 2;
+      svgs.forEach(el => { el.style.transformOrigin = `${cx.toFixed(1)}px ${cy.toFixed(1)}px`; el.style.setProperty('--vaiven', `${(G.amp * 1.15 / (G.W / 2) * 57.3).toFixed(3)}deg`); });
       render();
     };
-    const shape = time => {
-      if (!R) return;
-      const k = Math.PI * 2 / G.lambda, ph = time * 1.1;
-      let d = tpl[0];
-      for (let i = 0; i < base.length; i += 2) d += f1(base[i]) + tpl[i + 1] + f1(base[i + 1] + Math.sin(base[i] * k + ph) * G.amp * wts[i >> 1]) + tpl[i + 2];
-      all.forEach(el => el.setAttribute('d', d));
-    };
     rebuild();
-    return { st, render, shape, rebuild, live: false, tw: null, dir: 0, phase: Math.random() * 6, get score() { return R && R.score; },
+    return { st, render, rebuild, tw: null, dir: 0,
+      get live() { return vivo; }, set live(v) { if (!!v !== vivo) { vivo = !!v; svgs.forEach(el => el.classList.toggle('mece', vivo)); } },
+      get score() { return R && R.score; },
       draw(dur = 1.9) { if (this.tw) this.tw.kill(); this.dir = 1; this.tw = gsap.to(st, { p: 1, duration: dur * (1 - st.p) + .2, ease: 'power2.inOut', onUpdate: render }); },
       undraw(dur = .45) { if (this.tw) this.tw.kill(); this.dir = -1; this.tw = gsap.to(st, { p: 0, duration: dur * st.p + .05, ease: 'power2.in', onUpdate: render }); },
       reset() { if (this.tw) this.tw.kill(); this.tw = null; this.dir = 0; st.p = 0; render(); },
@@ -1007,7 +1008,7 @@
     if (!XMAS || !motion || XT.includes('nosnow')) return;
     // En celulares muy básicos o con ahorro de datos, sin nieve: primero la fluidez
     const nav = navigator, lowEnd = (nav.hardwareConcurrency && nav.hardwareConcurrency < 4) || (nav.deviceMemory && nav.deviceMemory < 3) || (nav.connection && nav.connection.saveData);
-    if (lowEnd) return;
+    if (lowEnd || doc.classList.contains('ligero')) return;
     const box = document.createElement('div'); box.className = 'xsnow'; box.setAttribute('aria-hidden', 'true');
     const n = isMobile() ? 10 : 26, r = rng(2412);
     let html = '';
@@ -1106,7 +1107,7 @@
         <p class="slide-num" aria-hidden="true">0${i + 1}<small>/0${GOMITAS.length}</small></p>
         <h2 class="slide-word"><span class="giant fit" data-fit=".92" data-maxh=".24"><span class="chars">${esc(g.word)}</span></span></h2>
         <div class="rib-wrap" data-ribbon="slide"></div>
-        <div class="slide-bag" style="--ar:${TAZON[g.key].w} / ${TAZON[g.key].h}"><div class="bag-in"><img src="img/tazon-${g.key}.webp" alt="Tazón de ${esc(g.n.toLowerCase())} Chilito Bites" width="${TAZON[g.key].w}" height="${TAZON[g.key].h}" loading="lazy" style="--rot:${i % 2 ? 3 : -3}deg"></div></div>
+        <div class="slide-bag" style="--ar:${TAZON[g.key].w} / ${TAZON[g.key].h}"><div class="bag-in"><img src="img/tazon-${g.key}-800.webp" srcset="img/tazon-${g.key}-800.webp 800w, img/tazon-${g.key}.webp 1100w" sizes="(max-width: 760px) 86vw, 46vw" alt="Tazón de ${esc(g.n.toLowerCase())} Chilito Bites" width="${TAZON[g.key].w}" height="${TAZON[g.key].h}" loading="lazy" style="--rot:${i % 2 ? 3 : -3}deg"></div></div>
         <div class="rib-wrap rib-front" data-ribbon-front></div>
         <div class="floaters" data-floaters="${g.key}"></div>
         <div class="slide-info">
@@ -1184,7 +1185,7 @@
   function comboVisual(v) {
     // Cada pieza va en una cajita que la centra; la animación mueve solo lo de adentro
     const pos = (l, t, h, rot, z) => `class="it" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}"`;
-    const bowl = (k, l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z).replace('class="it"', 'class="it bw"')}><img class="it-in" src="img/tazon-${k}.webp" alt="" width="${TAZON[k].w}" height="${TAZON[k].h}" loading="lazy"></span>`;
+    const bowl = (k, l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z).replace('class="it"', 'class="it bw"')}><img class="it-in" src="img/tazon-${k}-800.webp" alt="" width="${TAZON[k].w}" height="${TAZON[k].h}" loading="lazy"></span>`;
     const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" width="${IMG_DIM[n][0]}" height="${IMG_DIM[n][1]}" loading="lazy"></span>`;
     if (v === 'triple') return bowl('ahogadas', 30, 38, 36, -6) + bowl('empanizadas', 70, 38, 36, 6) + bowl('enchiladas', 50, 64, 42, 0, 2);
     if (v === 'doble') return bowl('ahogadas', 37, 38, 42, -5) + bowl('empanizadas', 62, 64, 42, 5, 2);
@@ -1234,7 +1235,8 @@
       if (f) st.fruta = +f.dataset.f;
       if (s) st.size = +s.dataset.s;
       if (tp) { const v = tp.dataset.t; st.tops.has(v) ? st.tops.delete(v) : st.tops.add(v); }
-      if (t || f || s || tp) draw();
+      if (t || f || s || tp) conFoco($('#builder'), draw);
+      if (t) remedir();
     });
     $('#b-add').addEventListener('click', e => {
       const F = FRUTA[st.tipo], o = F.o[st.size], fr = FRUTAS[st.fruta];
@@ -1495,11 +1497,33 @@
     draw();
   }
 
+  // Una sección cambió de alto: lo de abajo se corre lo mismo que creció o se encogió la página.
+  // Así no hay que volver a medirlo todo (en un celular lento eso traba el toque casi 2 segundos).
+  let remT;
+  const cambian = ['#antojos', '#carta', '#preguntas'].map(q => ({ el: $(q), h: 0 })); // las que pueden crecer o encogerse
+  const anotarAltos = () => cambian.forEach(c => { c.h = c.el.offsetHeight; });
+  if (hasGsap) ScrollTrigger.addEventListener('refresh', anotarAltos);
+  function remedir() {
+    if (!hasGsap || !motion) return;
+    clearTimeout(remT);
+    remT = setTimeout(() => {
+      const max = doc.scrollHeight - window.innerHeight, ts = ScrollTrigger.getAll();
+      cambian.forEach(c => {
+        const d = c.el.offsetHeight - c.h;
+        if (!d || !c.h) return;
+        c.h += d;
+        ts.forEach(t => {
+          if (!t.vars.trigger) return;
+          if (c.el.contains(t.trigger)) t.setPositions(t.start, t.end + d);
+          else if (c.el.compareDocumentPosition(t.trigger) & Node.DOCUMENT_POSITION_FOLLOWING) t.setPositions(t.start + d, t.end + d);
+        });
+      });
+      ts.forEach(t => { if (!t.vars.trigger) t.setPositions(t.start, max); }); // las que van de principio a fin de la página
+    }, 480);
+  }
+
   function bindFaq() {
-    let t;
-    $$('.faq-item').forEach(d => d.addEventListener('toggle', () => {
-      if (hasGsap) { clearTimeout(t); t = setTimeout(() => ScrollTrigger.refresh(), 420); } // la página cambió de alto
-    }));
+    $$('.faq-item').forEach(d => d.addEventListener('toggle', () => remedir()));
   }
 
   function renderCarta() {
@@ -1524,7 +1548,7 @@
     };
     $('#carta').addEventListener('click', e => {
       const c = e.target.closest('[data-cat]');
-      if (c) { cat = c.dataset.cat; draw(); if (hasGsap) ScrollTrigger.refresh(); return; }
+      if (c) { cat = c.dataset.cat; conFoco($('#carta'), draw); remedir(); return; }
       const b = e.target.closest('[data-cn]');
       if (b) addToCart(b.dataset.cn, b.dataset.co, +b.dataset.cp, b);
     });
@@ -1534,11 +1558,39 @@
   /* ---------------------------------------------------------------------
      PEDIDO (carrito) → WhatsApp
      --------------------------------------------------------------------- */
-  const KEY = 'chilito-pedido-v1';
+  // Precio de hoy según el menú. null: ya no está en el menú. undefined: no se puede saber (paquetes viejos)
+  function precioHoy(n, o) {
+    const op = (xs, nombre) => { const x = xs.find(v => nombre(v) === o); return x ? x[x.length - 1] : null; };
+    const g = GOMITAS.find(x => x.n === n); if (g) return op(g.o, v => `${v[0]} · ${v[1]}`);
+    const a = ADICIONES.find(x => x.n === n); if (a) return op(a.o, v => v[0]);
+    const d = DULCES.find(x => x.n === n) || COMBOS.find(x => x.n === n); if (d) return d.p;
+    const p = String(o).split(' · ');
+    const F = Object.values(FRUTA).find(x => x.n === n);
+    if (F) { const t = F.o.find(v => v[0] === p[0] && v[1] === p[1]), fr = FRUTAS.find(v => v[0] === p[2]); return t && fr ? t[2] + fr[1] : null; }
+    if (n === 'Paquete armado') { const s = GOMITAS.find(x => x.n.toLowerCase() === 'gomitas ' + p[0].toLowerCase()), t = s && s.o.find(v => v[1] === p[1]); return t ? t[2] : undefined; }
+    return null;
+  }
+
+  const KEY = 'chilito-pedido-v1', KEY_NOTA = 'chilito-nota-v1';
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => x && x.n && x.q > 0 && x.n !== 'Paleta elote'); } catch (e) { cart = []; }
   cart.forEach(x => { if (x.n === 'Tamarindo') { x.n = 'Tamarindo en polvo'; x.k = `${x.n}|${x.o}`; } }); // pedidos guardados con el nombre anterior
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) { /* sin almacenamiento */ } };
+  const saveNote = () => { try { const v = $('#cart-note').value; if (v.trim()) localStorage.setItem(KEY_NOTA, v); else localStorage.removeItem(KEY_NOTA); } catch (e) { /* sin almacenamiento */ } };
+  // Un pedido guardado hace días se cobra con los precios de hoy
+  let avisoPrecios = '';
+  (() => {
+    let cambio = false; const fuera = [];
+    cart = cart.filter(x => {
+      const p = precioHoy(x.n, x.o);
+      if (p === null) { fuera.push(x.n); return false; }
+      if (p !== undefined && p !== x.p) { x.p = p; cambio = true; }
+      return true;
+    });
+    if (fuera.length) avisoPrecios = `Ya no está en el menú: ${[...new Set(fuera)].join(', ')}`;
+    else if (cambio) avisoPrecios = 'Actualizamos los precios de tu pedido';
+    if (avisoPrecios) save();
+  })();
 
   function addToCart(n, o, p, srcEl) {
     const k = `${n}|${o}`;
@@ -1557,8 +1609,9 @@
     }
   }
 
+  const pedidoLineas = () => cart.map(x => `• ${x.q} × ${x.n}${x.o && x.o !== 'Unidad' && x.o !== 'Combo' ? ` (${x.o})` : ''} — ${x.p ? fmt(x.p * x.q) : 'precio por confirmar'}`);
   function message() {
-    const lines = cart.map(x => `• ${x.q} × ${x.n}${x.o && x.o !== 'Unidad' && x.o !== 'Combo' ? ` (${x.o})` : ''} — ${x.p ? fmt(x.p * x.q) : 'precio por confirmar'}`);
+    const lines = pedidoLineas();
     const total = cart.reduce((s, x) => s + x.p * x.q, 0);
     const pend = cart.some(x => !x.p);
     const note = ($('#cart-note').value || '').trim();
@@ -1580,8 +1633,8 @@
         <div><p class="ci-name">${esc(x.n)}</p>${x.o ? `<p class="ci-opt">${esc(x.o)}</p>` : ''}</div>
         <span class="ci-price">${x.p ? fmt(x.p * x.q) : 'Por confirmar'}</span>
         <div class="ci-ctrl">
-          <div class="qty"><button type="button" data-dec="${i}" aria-label="Quitar uno">−</button><span>${x.q}</span><button type="button" data-inc="${i}" aria-label="Agregar uno">+</button></div>
-          <button type="button" class="ci-del" data-del="${i}">Quitar</button>
+          <div class="qty"><button type="button" data-dec="${i}" aria-label="Quitar uno: ${esc(x.n)}${x.o ? ', ' + esc(x.o) : ''}">−</button><span>${x.q}</span><button type="button" data-inc="${i}" aria-label="Agregar uno: ${esc(x.n)}${x.o ? ', ' + esc(x.o) : ''}">+</button></div>
+          <button type="button" class="ci-del" data-del="${i}" aria-label="Quitar ${esc(x.n)}${x.o ? ', ' + esc(x.o) : ''}">Quitar</button>
         </div>
       </li>`).join('');
     const send = $('#cart-send');
@@ -1626,7 +1679,7 @@
       if (e.key === 'Escape') closeCart();
       // Con el pedido abierto, el tabulador da vueltas solo dentro del pedido
       if (e.key === 'Tab') {
-        const f = $$('#cart a[href], #cart button, #cart textarea').filter(el => !el.disabled && el.offsetParent && el.getAttribute('aria-disabled') !== 'true');
+        const f = $$('#cart a[href], #cart button, #cart textarea, #toast button').filter(el => !el.disabled && el.offsetParent && el.getAttribute('aria-disabled') !== 'true');
         if (!f.length) return;
         const i = f.indexOf(document.activeElement);
         if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -1638,12 +1691,28 @@
       if (inc) cart[+inc.dataset.inc].q++;
       if (dec) { const x = cart[+dec.dataset.dec]; x.q--; if (x.q <= 0) cart.splice(+dec.dataset.dec, 1); }
       if (del) cart.splice(+del.dataset.del, 1);
-      if (inc || dec || del) { save(); drawCart(); }
+      if (!(inc || dec || del)) return;
+      const n = $$('#cart-list li').length;
+      save(); conFoco($('#cart-list'), drawCart);
+      if (cart.length < n) { // se fue una línea: el teclado pasa a la siguiente, o a "cerrar" si ya no queda nada
+        const i = Math.min(+(dec || del).dataset[dec ? 'dec' : 'del'], cart.length - 1);
+        ($(`#cart-list [data-del="${i}"]`) || $('#cart-close')).focus({ preventScroll: true });
+      }
     });
-    $('#cart-note').addEventListener('input', () => { $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
-    $('#cart-clear').addEventListener('click', () => { cart = []; save(); drawCart(); });
+    try { $('#cart-note').value = cart.length ? localStorage.getItem(KEY_NOTA) || '' : ''; } catch (e) { /* sin almacenamiento */ }
+    $('#cart-note').addEventListener('input', () => { saveNote(); $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
+    $('#cart-clear').addEventListener('click', () => {
+      const antes = cart, nota = $('#cart-note').value;
+      cart = []; $('#cart-note').value = ''; save(); saveNote(); drawCart(); $('#cart-close').focus();
+      toast('Vaciaste tu pedido', 'Deshacer', () => {
+        cart = [...antes, ...cart.filter(x => !antes.some(y => y.k === x.k))];
+        if (!$('#cart-note').value) $('#cart-note').value = nota;
+        save(); saveNote(); drawCart(); if (!$('#cart').hidden) $('#cart-close').focus();
+      });
+    });
     bindShare();
     drawCart();
+    if (avisoPrecios) setTimeout(() => toast(avisoPrecios, '', null, 5000), 2600);
     try {
       const st = JSON.parse(sessionStorage.getItem(ENVIO) || 'null');
       if (st && st.reopen && cart.length && st.sig === cartSig()) {
@@ -1687,7 +1756,7 @@
   async function loadArt() {
     if (document.fonts && document.fonts.load) await Promise.all(['400 100px Anton', '600 40px Fredoka', '700 40px Fredoka', '600 30px Nunito', '700 30px Nunito'].map(f => document.fonts.load(f).catch(() => null)));
     const g = GOMITAS.find(x => cart.some(it => it.n === x.n));
-    const heroSrc = g ? `img/tazon-${g.key}.webp` : cart.some(it => /fruta/i.test(it.n)) ? 'img/fruta-enchilada.webp' : 'img/tazon-enchiladas.webp';
+    const heroSrc = g ? `img/tazon-${g.key}-800.webp` : cart.some(it => /fruta/i.test(it.n)) ? 'img/fruta-enchilada.webp' : 'img/tazon-enchiladas-800.webp';
     const [logo, hero] = await Promise.all([loadImg('img/logo.webp').catch(() => null), loadImg(heroSrc).catch(() => null)]);
     return { logo, hero };
   }
@@ -1747,7 +1816,7 @@
     });
     if (more) {
       c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 38px Fredoka, sans-serif';
-      c.fillText(`+ ${more} productos más`, x0 + 142, yy + 44);
+      c.fillText(`+ ${more} productos más${full ? ' (van en el mensaje)' : ''}`, x0 + 142, yy + 44);
     }
     return dash;
   }
@@ -1825,6 +1894,7 @@
   }
 
   // Foto para mandarle el pedido a Chilito Bites por WhatsApp: tiquete con todo, la nota y un código
+  const FOTO_MAX = 10; // productos que caben legibles en la foto; si hay más, el mensaje lleva la lista completa
   async function waImage(code) {
     const W = 1080, CREAM = '#fff1d6', BROWN = '#2b0d09', GOLD = '#f2d29b', RED = '#b5221b';
     const cv = document.createElement('canvas'); cv.width = W;
@@ -1832,7 +1902,7 @@
     const { logo, hero } = await loadArt();
     const note = ($('#cart-note').value || '').trim();
 
-    const MAXR = 10;
+    const MAXR = FOTO_MAX;
     let rows = cart.slice(), more = 0;
     if (rows.length > MAXR) { more = rows.length - (MAXR - 1); rows = rows.slice(0, MAXR - 1); }
     const pend = cart.some(x => !x.p);
@@ -1962,8 +2032,11 @@
     const total = cart.reduce((s, x) => s + x.p * x.q, 0), pend = cart.some(x => !x.p);
     const note = ($('#cart-note').value || '').trim();
     const tot = `${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
-    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${note ? `\nNota: ${note}` : ''}`;
-    waHello = `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). Ya les envío la foto con todo 👇`;
+    const lista = cart.length > FOTO_MAX ? `\n\nTodo mi pedido:\n${pedidoLineas().join('\n')}\n` : '';
+    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}${note ? `\nNota: ${note}` : ''}`;
+    waHello = lista
+      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nYa les envío la foto 👇`
+      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). Ya les envío la foto con todo 👇`;
     // Celular: dos pasos con "compartir". Computador: copiar la foto y abrir el chat (o descargarla)
     const coarse = matchMedia('(pointer: coarse)').matches;
     sendMode = canShareNow && coarse ? 'steps' : canClip() ? 'clip' : canShareNow ? 'share' : 'download';
@@ -2058,9 +2131,16 @@
   }
 
   let toastT;
-  function toast(t) {
+  function toast(t, accion, hacer, ms) {
     const el = $('#toast'); el.textContent = t; el.classList.add('on');
-    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1800);
+    el.classList.toggle('con-boton', !!accion);
+    const cerrar = () => { el.classList.remove('on', 'con-boton'); const b = $('button', el); if (b) b.remove(); };
+    if (accion) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = accion;
+      b.addEventListener('click', () => { clearTimeout(toastT); cerrar(); hacer(); });
+      el.append(b);
+    }
+    clearTimeout(toastT); toastT = setTimeout(cerrar, ms || (accion ? 8000 : 1800));
   }
 
   // Una gomita que vuela desde el botón hasta el pedido
@@ -2113,6 +2193,7 @@
   let lenis = null, goSlide = null;
   // Lleva al sabor i de la vitrina (con animaciones, al punto del scroll donde ese sabor ya está quieto)
   function goSabor(i) {
+    armarYa();
     if (goSlide) return goSlide(i);
     const s = $$('#show .slide')[i];
     if (s) s.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
@@ -2120,6 +2201,7 @@
   function goTo(hash) {
     const el = hash === '#inicio' ? document.body : $(hash);
     if (!el) return;
+    armarYa();
     if (lenis) lenis.scrollTo(hash === '#inicio' ? 0 : el, { duration: 1.4 });
     else el.scrollIntoView({ behavior: motion ? 'smooth' : 'auto', block: 'start' });
   }
@@ -2134,7 +2216,16 @@
       if (open && motion) gsap.from('#menu-movil nav a, #menu-movil .mmenu-bottom', { y: 40, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out' });
     };
     burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); burger.focus(); } });
+    document.addEventListener('keydown', e => {
+      if (menu.hidden || !$('#cart').hidden) return;
+      if (e.key === 'Escape') { setMenu(false); burger.focus(); }
+      if (e.key === 'Tab') { // con el menú abierto, el tabulador da vueltas entre el encabezado y el menú
+        const f = $$('#nav a[href], #nav button, #menu-movil a[href], #menu-movil button').filter(el => el.offsetParent || el.getClientRects().length);
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      }
+    });
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href^="#"]');
       if (!a) return;
@@ -2274,6 +2365,7 @@
       .to('.loader-logo', { rotation: 6, duration: .12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1)
       .add(onDone, 1.25)
       .to(L, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'expo.inOut' }, 1.2);
+    if (performance.now() > 2500) tl.timeScale(1.8); // si la página tardó en llegar, la bienvenida va más rápido
     L.addEventListener('click', () => tl.progress(1));
   }
 
@@ -2319,7 +2411,7 @@
     // Cintas cruzadas: se mueven más rápido cuando haces scroll
     const tapes = $$('[data-tape]').map(el => ({ el, dir: +el.dataset.tape, x: 0 }));
     let vel = 0;
-    ScrollTrigger.create({ onUpdate: s => { vel = s.getVelocity(); } });
+    ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => { vel = s.getVelocity(); } });
     const measureTapes = () => tapes.forEach(t => { t.half = t.el.scrollWidth / 2 || 1; });
     measureTapes();
     ScrollTrigger.addEventListener('refresh', measureTapes);
@@ -2344,33 +2436,60 @@
     });
     ScrollTrigger.create({ trigger: '.hero', start: 'bottom 80%', onEnter: () => $('.fab').classList.add('is-shown'), onLeaveBack: () => { if (!cart.length) $('.fab').classList.remove('is-shown'); } });
 
+    // Las cintas se mecen suavecito mientras están en pantalla
+    ScrollTrigger.create({ trigger: '.hero', start: 'top bottom', end: 'bottom top', onToggle: s => { ribs.hero.live = s.isActive; } });
+    ribs.hero.live = true;
+    // El resto se arma por partes, de arriba hacia abajo: la portada aparece y responde sin esperar a toda la página
+    const cola = [processScene, showcase, dulces, combos, reveals, finalScene, guias];
+    const listo = () => {
+      armarYa = () => {}; doc.classList.add('armada'); anotarAltos();
+      setTimeout(cuidarFluidez, 3000);
+      // Enlace directo a una sección (…/#mayoristas): se llega cuando la página ya tiene su alto final
+      let sec = null; try { sec = location.hash.length > 1 && $(location.hash); } catch (e) { sec = null; }
+      if (!sec) return;
+      let quieto = true;
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, () => { quieto = false; }, { once: true, passive: true }));
+      const ir = () => { if (!quieto) return; const y = sec.getBoundingClientRect().top + window.scrollY; if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y); };
+      ir();
+      if (document.readyState !== 'complete') window.addEventListener('load', () => setTimeout(ir, 60));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(ir, 250));
+    };
+    const paso = () => { cola.shift()(); if (cola.length) setTimeout(() => { if (cola.length) paso(); }, 0); else listo(); };
+    armarYa = () => { while (cola.length) cola.shift()(); listo(); };
+    requestAnimationFrame(() => setTimeout(() => { if (cola.length) paso(); }, 0));
+    ['wheel', 'touchmove', 'keydown'].forEach(ev => window.addEventListener(ev, () => armarYa(), { once: true, passive: true }));
+  }
+  // Lo que depende de dónde queda cada sección va de último, cuando ya están puestas las escenas que se quedan fijas
+  function guias() {
+    ScrollTrigger.create({ trigger: '.final', start: 'top bottom', end: 'bottom top', onToggle: s => { if (!s.isActive) ribs.final.live = false; else if (ribs.final.st.p > 0) ribs.final.live = true; } });
+    // En la carta el botón flotante se encoge, para no tapar los "+"
+    ScrollTrigger.create({ trigger: '#carta', start: 'top 85%', end: 'bottom 60%', onToggle: s => $('.fab').classList.toggle('is-mini', s.isActive) });
+
     // Enlace activo del menú
     $$('.nav-links a').forEach(a => {
       const sec = $(a.getAttribute('href'));
       if (sec) ScrollTrigger.create({ trigger: sec, start: 'top 50%', end: 'bottom 50%', onToggle: s => a.classList.toggle('is-on', s.isActive) });
     });
+  }
+  // Termina de armar la página de una vez (si alguien baja o toca un enlace antes de tiempo)
+  let armarYa = () => {};
 
-    // Las cintas se mecen suavecito mientras están en pantalla
-    ScrollTrigger.create({ trigger: '.hero', start: 'top bottom', end: 'bottom top', onToggle: s => { ribs.hero.live = s.isActive; } });
-    ScrollTrigger.create({ trigger: '.final', start: 'top bottom', end: 'bottom top', onToggle: s => { if (!s.isActive) ribs.final.live = false; else if (ribs.final.st.p > 0) ribs.final.live = true; } });
-    ribs.hero.live = true;
-    const coarse = matchMedia('(pointer: coarse)').matches;
-    let tick = 0;
-    gsap.ticker.add(time => {
-      if (coarse && (tick++ & 1)) return; // en celular basta con la mitad de cuadros
-      if (document.body.classList.contains('no-scroll')) return; // con el pedido abierto las cintas se quedan quietas detrás
-      [ribs.hero, ribs.final, ...ribs.slides].forEach(rb => {
-        if (!rb || !rb.live) return;
-        rb.shape(time + rb.phase);
-      });
-    });
-
-    processScene();
-    showcase();
-    dulces();
-    combos();
-    reveals();
-    finalScene();
+  // Equipos modestos: si la página no alcanza a moverse fluida, se apagan los adornos que más pesan
+  // (nieve, sombras y vaivén de los flotantes, brillo de las luces y movimiento de la cinta). ?ligero=1 o 0 para probar
+  function cuidarFluidez() {
+    const q = (location.search.match(/[?&]ligero=([01])/) || [])[1];
+    const poner = () => { doc.classList.add('ligero'); const n = $('.xsnow'); if (n) n.remove(); try { sessionStorage.setItem('chilito-ligero', '1'); } catch (e) { /* sin almacenamiento */ } };
+    if (q === '1') return poner();
+    if (q === '0') return;
+    let n = 0, suma = 0, malas = 0, antes = 0;
+    const mirar = t => {
+      const d = t - antes; antes = t;
+      if (d > 0 && d < .8 && !document.hidden) { n++; suma += d; }
+      if (suma < 1.5) return;
+      malas = suma / n > 1 / 42 ? malas + 1 : 0; n = 0; suma = 0;
+      if (malas >= 2) { gsap.ticker.remove(mirar); poner(); }
+    };
+    gsap.ticker.add(mirar);
   }
 
   function processScene() {
