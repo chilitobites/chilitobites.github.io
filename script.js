@@ -9,7 +9,7 @@
   const WHATSAPP = '573216229216';
 
   // Horario en hora de Colombia. 0 = domingo, 1 = lunes … 6 = sábado. [abre, cierra] en horas (formato 24 h).
-  const HORARIO = { 0: [11, 19], 1: [14, 19], 2: [14, 19], 3: [14, 19], 4: [14, 19], 5: [14, 19], 6: [11, 19] };
+  const HORARIO = { 0: [14, 19], 1: [14, 19], 2: [14, 19], 3: [14, 19], 4: [14, 19], 5: [14, 19], 6: [14, 19] };
 
   // Gomitas de la vitrina. picante y acido van de 1 a 5 (las bolitas de cada sabor).
   const GOMITAS = [
@@ -92,7 +92,7 @@
   // Frutas y lo que suman al precio
   const FRUTAS = [['Mango', 0], ['Piña', 0], ['Fresa', 0], ['Uva', 2000]];
 
-  // Gomitas para armar tu paquete (todas valen lo mismo; el precio se confirma por WhatsApp)
+  // Gomitas para armar tu paquete. Todas valen lo mismo, como se arme: el precio es el del sabor y tamaño en GOMITAS.
   const PAQUETE = [
     { n: 'Nanos', s: 'Trululu con Nanos', img: 'nanos', w: 274 },
     { n: 'Tortugas', s: 'Trolli Ninja', img: 'tortugas', w: 277 },
@@ -1334,11 +1334,28 @@
     bowl.innerHTML = bowlSVG();
     const svg = $('svg', bowl), pile = $('.pb-pile', svg), dropG = $('.pb-drop', svg), fx = $('.pb-fx', svg);
 
+    // Sabor y tamaño: de ahí sale el precio (escoger unas gomitas u otras no lo cambia)
+    const pk = { g: 0, o: 1 };
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const sabor = g => cap(g.n.replace(/^Gomitas /, ''));
+    const pkOpt = () => GOMITAS[pk.g].o[pk.o];
+    const drawPk = () => {
+      $('#pk-sabor').innerHTML = GOMITAS.map((g, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === pk.g}" data-pg="${i}">${esc(sabor(g))}</button>`).join('');
+      $('#pk-size').innerHTML = GOMITAS[pk.g].o.map((o, i) => `<button type="button" class="chip" role="radio" aria-checked="${i === pk.o}" data-po="${i}">${esc(o[1])}<small>${fmt(o[2])}</small></button>`).join('');
+      $('#pouch-price').textContent = fmt(pkOpt()[2]);
+    };
+    $('.pk').addEventListener('click', e => {
+      const b = e.target.closest('[data-pg], [data-po]');
+      if (!b) return;
+      const sel = b.dataset.pg ? '[data-pg="' + b.dataset.pg + '"]' : '[data-po="' + b.dataset.po + '"]';
+      if (b.dataset.pg) pk.g = +b.dataset.pg; else pk.o = +b.dataset.po;
+      drawPk(); draw(); $(sel).focus({ preventScroll: true });
+    });
     const draw = () => {
       const names = PAQUETE.filter((_, i) => order.includes(i)).map(b => b.n);
       $('#pouch-n').textContent = names.length;
       $('#pouch-word').textContent = names.length === 1 ? 'gomita elegida' : 'gomitas elegidas';
-      $('#pouch-list').textContent = names.length ? names.join(', ') : 'Toca una bolsa y mira cómo cae al tazón.';
+      $('#pouch-list').textContent = names.length ? `${sabor(GOMITAS[pk.g])} · ${pkOpt()[1]} · ${names.join(', ')}` : 'Toca una bolsa y mira cómo cae al tazón.';
       $('#pouch-add').disabled = !names.length;
     };
     // Acomoda cada gomita en su puesto (las que van cayendo esperan a llegar)
@@ -1440,7 +1457,7 @@
     $('#pouch-add').addEventListener('click', e => {
       const names = PAQUETE.filter((_, i) => order.includes(i)).map(b => b.n);
       if (!names.length) return;
-      addToCart('Paquete armado', names.join(', '), 0, e.currentTarget);
+      addToCart('Paquete armado', `${sabor(GOMITAS[pk.g])} · ${pkOpt()[1]} · ${names.join(', ')}`, pkOpt()[2], e.currentTarget);
       // el tazón se vacía: las gomitas saltan para el pedido
       const all = order.flatMap(b => gums.get(b));
       order.length = 0; gums.clear();
@@ -1449,7 +1466,7 @@
       $$('#bags .bag').forEach(b => b.setAttribute('aria-pressed', 'false'));
       draw();
     });
-    draw();
+    drawPk(); draw();
 
     $('#adds').innerHTML = ADICIONES.map((a, i) => `
       <article class="addon" data-addon="${i}">
@@ -1478,13 +1495,20 @@
     draw();
   }
 
+  function bindFaq() {
+    let t;
+    $$('.faq-item').forEach(d => d.addEventListener('toggle', () => {
+      if (hasGsap) { clearTimeout(t); t = setTimeout(() => ScrollTrigger.refresh(), 420); } // la página cambió de alto
+    }));
+  }
+
   function renderCarta() {
     const cats = [
       { c: 'Gomitas picantes', items: GOMITAS.map(g => ({ n: g.n, d: g.d, o: g.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]) })) },
       { c: 'Combos', items: COMBOS.map(c => ({ n: c.n, d: c.it.join(', ') + '.', o: [['Combo', c.p]] })) },
       { c: 'Dulces mexicanos', items: DULCES.map(d => ({ n: d.n, o: [['Unidad', d.p]] })) },
       { c: 'Antojos', link: '#antojos', items: Object.values(FRUTA).map(f => ({ n: f.n, d: f.d + ' Fruta: mango, piña, fresa o uva (+' + fmt(2000) + ').', o: f.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]), link: '#antojos' })) },
-      { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: PAQUETE.map(p => p.n).join(', ') + '.', o: [['Mismo precio, como lo armes', 0]], link: '#paquete' }] },
+      { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: `Escoge el sabor, el tamaño y tus gomitas: ${PAQUETE.map(p => p.n).join(', ')}. Todas valen lo mismo, como lo armes.`, o: [0, 1, 2].map(i => [`${GOMITAS[0].o[i][1]} · desde`, Math.min(...GOMITAS.map(g => g.o[i][2]))]), link: '#paquete' }] },
       { c: 'Adiciones', items: ADICIONES.map(a => ({ n: a.n, d: 'Para tus gomitas y frutas.', o: a.o })) }
     ];
     let cat = 'Todas';
@@ -1691,26 +1715,39 @@
   }
 
   // Filas del pedido dentro de la tarjeta (las dos fotos las dibujan igual)
-  function drawRows(c, rows, more, x0, w, y0, ROW, nRows) {
+  const optFont = '600 28px Nunito, sans-serif', LH = 35;
+  const optMax = (it, w) => w - 142 - (it.p ? 240 : 200) - 40;
+  // En la foto para WhatsApp la opción se escribe completa (varias líneas); en la de historias, en una sola
+  function optLines(c, it, w, full) {
+    if (!it.o || it.o === 'Unidad') return [];
+    c.font = optFont;
+    return full ? wrapText(c, it.o, optMax(it, w), 5) : [clip(c, it.o, optMax(it, w))];
+  }
+  const rowHeights = (c, rows, w, ROW, full) => rows.map(it => ROW + Math.max(0, optLines(c, it, w, full).length - 1) * LH);
+  function drawRows(c, rows, more, x0, w, y0, ROW, nRows, full = false) {
+    const hs = rowHeights(c, rows, w, ROW, full);
+    let yy = y0;
     const RED = '#b5221b', CREAM = '#fff1d6', BROWN = '#2b0d09';
     const dash = yy => { c.save(); c.setLineDash([12, 12]); c.strokeStyle = 'rgba(43,13,9,.25)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + 50, yy); c.lineTo(x0 + w - 50, yy); c.stroke(); c.restore(); };
     c.textBaseline = 'alphabetic';
     rows.forEach((it, k) => {
-      const yy = y0 + k * ROW;
       c.fillStyle = RED; c.beginPath(); c.arc(x0 + 88, yy + 30, 34, 0, Math.PI * 2); c.fill();
       c.fillStyle = CREAM; c.textAlign = 'center'; c.font = '400 34px Anton, Impact, sans-serif'; c.fillText(`${it.q}×`, x0 + 88, yy + 43);
       c.textAlign = 'right';
       if (it.p) { c.fillStyle = '#8f1812'; c.font = '400 48px Anton, Impact, sans-serif'; c.fillText(fmt(it.p * it.q), x0 + w - 56, yy + 46); }
       else { c.fillStyle = 'rgba(43,13,9,.6)'; c.font = '600 28px Fredoka, sans-serif'; c.fillText('Por confirmar', x0 + w - 56, yy + 42); }
-      const pw = it.p ? 240 : 200, nx = x0 + 142, nmax = w - 142 - pw - 40;
+      const nx = x0 + 142, nmax = optMax(it, w);
       c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 40px Fredoka, sans-serif';
       c.fillText(clip(c, it.n, nmax), nx, yy + 30);
-      if (it.o && it.o !== 'Unidad') { c.fillStyle = 'rgba(43,13,9,.62)'; c.font = '600 28px Nunito, sans-serif'; c.fillText(clip(c, it.o, nmax), nx, yy + 70); }
-      if (k < nRows - 1) dash(yy + ROW - 12);
+      const ls = optLines(c, it, w, full);
+      c.fillStyle = 'rgba(43,13,9,.62)'; c.font = optFont;
+      ls.forEach((l, i) => c.fillText(l, nx, yy + 70 + i * LH));
+      yy += hs[k];
+      if (k < nRows - 1) dash(yy - 12);
     });
     if (more) {
       c.textAlign = 'left'; c.fillStyle = BROWN; c.font = '700 38px Fredoka, sans-serif';
-      c.fillText(`+ ${more} productos más`, x0 + 142, y0 + rows.length * ROW + 44);
+      c.fillText(`+ ${more} productos más`, x0 + 142, yy + 44);
     }
     return dash;
   }
@@ -1803,7 +1840,7 @@
     const CX = 50, CW = W - 100, cardTop = 500;
     c.font = '600 34px Nunito, sans-serif';
     const noteLines = note ? wrapText(c, note, CW - 150, 6) : [];
-    const listTop = cardTop + 78, ty = listTop + nRows * ROW + 6;
+    const listTop = cardTop + 78, ty = listTop + rowHeights(c, rows, CW, ROW, true).reduce((a, h) => a + h, 0) + (more ? ROW : 0) + 6;
     const totH = pend ? 186 : 160, noteH = noteLines.length ? 92 + noteLines.length * 46 : 0;
     const cardBottom = ty + totH + (noteH ? noteH + 24 : 0) + 24;
     const H = Math.max(1350, cardBottom + 190);
@@ -1839,7 +1876,7 @@
       c.save(); c.shadowColor = 'rgba(20,4,2,.5)'; c.shadowBlur = 40; c.shadowOffsetY = 24;
       c.translate(852, cardTop - hh * .42); c.rotate(.12); c.drawImage(hero, -hw / 2, -hh / 2, hw, hh); c.restore();
     }
-    const dash = drawRows(c, rows, more, CX, CW, listTop, ROW, nRows);
+    const dash = drawRows(c, rows, more, CX, CW, listTop, ROW, nRows, true);
     drawTotal(c, CX, CW, ty, dash);
     if (noteH) {
       const ny = ty + totH + 6;
@@ -2579,6 +2616,18 @@
     gsap.to('#paquete .pat', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '#paquete', start: 'top bottom', end: 'bottom top', scrub: .6 } });
     // Carta
     gsap.from('.carta-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#carta', start: 'top 70%' } });
+    // Al por mayor: las bolsas caen dentro de la caja
+    gsap.from('.mayor-copy > :not(.mayor-list), .mayor-list li', { y: 40, opacity: 0, stagger: .07, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#mayoristas', start: 'top 60%' } });
+    gsap.timeline({ scrollTrigger: { trigger: '#mayor-art', start: 'top 68%' } })
+      .from('.mayor-sun', { scale: 0, rotation: -60, duration: .9, ease: 'expo.out' }, 0)
+      .from('.box-front, .box-back, .box-seal', { y: 70, opacity: 0, duration: .6, ease: 'back.out(1.6)' }, .1)
+      .from('.mb', { y: () => -$('#mayor-art').offsetHeight * .8, rotation: () => gsap.utils.random(-50, 50), opacity: 0, stagger: .13, duration: .75, ease: 'bounce.out' }, .45)
+      .from('.mayor-bowl', { x: 120, opacity: 0, duration: .7, ease: 'back.out(1.5)' }, .8)
+      .from('.mayor-chili', { x: -80, rotation: -120, opacity: 0, duration: .7, ease: 'back.out(1.5)' }, .9)
+      .fromTo('.box-front', { scaleY: 1 }, { scaleY: .95, transformOrigin: '50% 100%', duration: .09, repeat: 5, yoyo: true, ease: 'none' }, .82);
+    // Preguntas
+    gsap.from('.faq-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#preguntas', start: 'top 65%' } });
+    gsap.from('.faq-item', { y: 50, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.faq-list', start: 'top 82%' } });
   }
 
   function finalScene() {
@@ -2627,6 +2676,7 @@
   renderBuilder();
   renderPaquete();
   renderCarta();
+  bindFaq();
   buildStage();
 
   $$('[data-pattern]').forEach(el => makePattern(el, +el.dataset.pattern || 11));
