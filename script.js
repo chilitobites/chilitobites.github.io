@@ -55,19 +55,18 @@
     acidas: { w: 1100, h: 764, out: [[0,0.5,0.5],[0.01,0.422,0.465],[0.02,0.414,0.559],[0.035,0.308,0.678],[0.05,0.295,0.691],[0.075,0.265,0.789],[0.1,0.211,0.807],[0.15,0.135,0.853],[0.2,0.079,0.911],[0.25,0.041,0.951],[0.3,0.016,0.977],[0.35,0.003,0.994],[0.4,0.001,0.999],[0.45,0.008,0.995],[0.5,0.015,0.986],[0.55,0.027,0.975],[0.6,0.048,0.957],[0.65,0.073,0.931],[0.7,0.097,0.906],[0.75,0.126,0.878],[0.8,0.159,0.846],[0.85,0.202,0.804],[0.88,0.231,0.775],[0.91,0.269,0.739],[0.94,0.317,0.692],[0.96,0.359,0.652],[0.98,0.412,0.599],[0.99,0.448,0.563],[1,0.5,0.5]] }
   };
 
-  // Dulces mexicanos. img: foto del producto. dib: dibujo cuando no hay foto. c: color de fondo de la tarjeta.
+  // Dulces mexicanos. img: foto del producto. c: color de fondo de la tarjeta. k: color del círculo de atrás.
   const DULCES = [
-    { n: 'Pulparindo', p: 3000, img: 'pulparindo', c: '#f2d29b', wide: true },
-    { n: 'Lucas panzón', p: 6000, img: 'lucas', c: '#f6e0b6' },
-    { n: 'Takis', p: 4500, img: 'takis', c: '#ecd3a5' },
-    { n: 'Lucas muecas', p: 6000, dib: 'dulce', a: '#e8332a', b: '#ffd23f', c: '#f2d29b' },
-    { n: 'Paleta sandía', p: 1500, dib: 'paleta', a: '#ff4f6d', b: '#3fa34d', c: '#f6e0b6' },
-    { n: 'Paleta mango', p: 1500, dib: 'paleta', a: '#ffb020', b: '#e8332a', c: '#ecd3a5' },
-    { n: 'Paleta elote', p: 1500, dib: 'paleta', a: '#ffe14d', b: '#e8332a', c: '#f2d29b' },
-    { n: 'Paleta Miguelito', p: 2500, dib: 'paleta', a: '#e8332a', b: '#8f1812', c: '#f6e0b6' },
-    { n: 'Bombónbum Tajín', p: 2000, dib: 'bombon', a: '#e8332a', b: '#3fa34d', c: '#ecd3a5' },
-    { n: 'Flechazo', p: 2500, dib: 'bombon', a: '#ff4f9a', b: '#fff1d6', c: '#f2d29b' },
-    { n: 'Gomas mango', p: 4500, dib: 'oso', a: '#ffb020', b: '#e8332a', c: '#f6e0b6' }
+    { n: 'Pulparindo', p: 3000, img: 'pulparindo', c: '#f2d29b', k: '#3a5a2c', wide: true },
+    { n: 'Lucas panzón', p: 6000, img: 'lucas', c: '#f6e0b6', k: '#6b3420' },
+    { n: 'Takis', p: 4500, img: 'takis', c: '#ecd3a5', k: '#b5221b' },
+    { n: 'Paleta mango', p: 1500, img: 'paleta-mango', c: '#f2d29b', k: '#3a5a2c' },
+    { n: 'Paleta sandía', p: 1500, img: 'paleta-sandia', c: '#f6e0b6', k: '#6b3420' },
+    { n: 'Lucas muecas', p: 6000, img: 'lucas-muecas', c: '#ecd3a5', k: '#b5221b' },
+    { n: 'Paleta Miguelito', p: 2500, img: 'paleta-miguelito', c: '#f2d29b', k: '#3a5a2c' },
+    { n: 'Bombónbum Tajín', p: 2000, img: 'bombonbum-tajin', c: '#f6e0b6', k: '#6b3420' },
+    { n: 'Flechazo', p: 2500, img: 'flechazo', c: '#ecd3a5', k: '#3a5a2c' },
+    { n: 'Gomas mango', p: 4500, img: 'gomas-mango', c: '#f2d29b', k: '#b5221b' }
   ];
 
   const COMBOS = [
@@ -107,7 +106,7 @@
   const ADICIONES = [
     { n: 'Chamoy', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#7a1420', ico: 'botella', a: '#7a1420' },
     { n: 'Tajín', o: [['40 g', 5000], ['80 g', 10000], ['160 g', 20000]], c: '#f6e0b6', img: 'tajin-ico', iw: 66, ih: 180 },
-    { n: 'Tamarindo', o: [['40 g', 4000], ['80 g', 8000], ['120 g', 12000]], c: '#8a4a1c', ico: 'tamarindo' },
+    { n: 'Tamarindo en polvo', o: [['40 g', 4000], ['80 g', 8000], ['120 g', 12000]], c: '#8a4a1c', ico: 'tamarindo' },
     { n: 'Salsa ácida', o: [['40 g', 6000], ['80 g', 12000], ['160 g', 24000]], c: '#f2d29b', ico: 'botella', a: '#3a5a2c' }
   ];
   /* ===================================================================== */
@@ -185,8 +184,6 @@
     if (pick < .3) { const a = r() * 6.28, d = r() * 19; return [50 + Math.cos(a) * d, 34 + Math.sin(a) * d]; }
     const a = r() * 6.28, d = Math.sqrt(r()); return [50 + Math.cos(a) * 24 * d, 78 + Math.sin(a) * 28 * d];
   };
-  const candyPt = r => [24 + r() * 52, 16 + r() * 88];
-  const ballPt = r => { const a = r() * 6.28, d = Math.sqrt(r()) * 36; return [50 + Math.cos(a) * d, 52 + Math.sin(a) * d]; };
 
   function buildDefs() {
     const r = rng(7);
@@ -334,32 +331,6 @@
       <circle cx="37.5" cy="37.5" r="2.4" fill="#fff" opacity=".6"/><circle cx="50.5" cy="38.5" r="2.4" fill="#fff" opacity=".6"/><circle cx="43.5" cy="48.5" r="2.4" fill="#fff" opacity=".6"/>
     </symbol>
 
-    <symbol id="paleta" viewBox="0 0 100 170">
-      <rect x="45" y="96" width="10" height="70" rx="4" fill="#f3e2bd"/>
-      <rect x="16" y="8" width="68" height="104" rx="32" style="fill:var(--a,#ff4f6d)"/>
-      <path d="M16 84v-4h68v4a32 32 0 0 1-32 28h-4A32 32 0 0 1 16 84Z" style="fill:var(--b,#3fa34d)" opacity=".9"/>
-      <rect x="16" y="8" width="68" height="104" rx="32" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="3"/>
-      <path d="M30 24C26 36 26 56 28 70" stroke="#fff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round" fill="none"/>
-      ${specks(candyPt, [1.2, 2.6], '#8f1812', 40, r, 0)}
-    </symbol>
-
-    <symbol id="bombon" viewBox="0 0 100 170">
-      <rect x="45" y="80" width="10" height="86" rx="4" fill="#f3e2bd"/>
-      <circle cx="50" cy="52" r="42" style="fill:var(--a,#e8332a)"/>
-      <path d="M50 52m-30 0a30 30 0 0 1 30-30a22 22 0 0 1 22 22a15 15 0 0 1-15 15a9 9 0 0 1-9-9" fill="none" style="stroke:var(--b,#3fa34d)" stroke-width="7" stroke-linecap="round"/>
-      <ellipse cx="34" cy="32" rx="9" ry="6" fill="#fff" opacity=".5" transform="rotate(-30 34 32)"/>
-      ${specks(ballPt, [1.2, 2.4], '#8f1812', 30, r, 0)}
-    </symbol>
-
-    <symbol id="dulce" viewBox="0 0 100 170">
-      <path d="M8 60l18 16-18 16zM92 60L74 76l18 16z" style="fill:var(--b,#ffd23f)"/>
-      <rect x="22" y="52" width="56" height="48" rx="22" style="fill:var(--a,#e8332a)"/>
-      <path d="M34 62c6-4 16-4 22 0" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path d="M38 84q12 8 24 0" stroke="#5a0d09" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="40" cy="74" r="3.5" fill="#5a0d09"/><circle cx="60" cy="74" r="3.5" fill="#5a0d09"/>
-    </symbol>
-
-    <symbol id="oso" viewBox="0 0 100 170"><use href="#g-bear" x="5" y="20" width="90" height="130" style="--sugar:1"/></symbol>
-
     <symbol id="botella" viewBox="0 0 60 100">
       <path d="M24 2h12l2 14H22z" style="fill:var(--a,#7a1420)" opacity=".85"/>
       <rect x="18" y="14" width="24" height="12" rx="3" fill="#fff1d6"/>
@@ -367,10 +338,12 @@
       <rect x="14" y="44" width="32" height="30" rx="6" fill="#fff1d6"/>
       <path d="M18 34v50" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>
     </symbol>
-    <symbol id="tamarindo" viewBox="0 0 100 60">
-      <path d="M8 34C8 18 22 16 30 24C36 12 50 12 56 24C62 12 78 12 82 26C92 26 96 40 86 46C70 58 22 56 10 46C8 42 8 38 8 34Z" fill="#c98a4a"/>
-      <path d="M14 40C30 50 70 50 86 42" stroke="#7a4a20" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
-      <path d="M86 30c6-6 8-12 6-18" stroke="#6b3a12" stroke-width="4" fill="none" stroke-linecap="round"/>
+<symbol id="tamarindo" viewBox="0 0 100 60">
+      <path d="M4 56C16 50 26 34 38 26C46 20 56 20 64 26C76 35 84 50 96 56Z" fill="#e0a05a"/>
+      <path d="M52 21C60 21 66 27 72 33C80 42 88 52 96 56H58C66 46 62 32 52 21Z" fill="#b9732f" opacity=".6"/>
+      <g fill="#7a3d14"><circle cx="34" cy="40" r="1.8"/><circle cx="46" cy="32" r="1.6"/><circle cx="50" cy="46" r="2"/><circle cx="62" cy="38" r="1.7"/><circle cx="26" cy="50" r="1.7"/><circle cx="40" cy="52" r="1.6"/><circle cx="72" cy="50" r="1.9"/></g>
+      <path d="M14 14C16 5 28 4 33 10C39 3 50 4 53 11C59 5 70 8 71 17C71 24 62 26 54 24C44 27 32 27 24 24C17 24 13 20 14 14Z" fill="#8a4a1c" stroke="#5a2c0e" stroke-width="2"/>
+      <path d="M71 13c5-3 8-6 9-11" stroke="#5a2c0e" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M22 13c3-3 7-3 9-1" stroke="#e0a05a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     </symbol>
 
     <symbol id="p-leaf" viewBox="0 0 100 240">
@@ -1175,16 +1148,19 @@
     });
   }
 
-  const IMG_DIM = { pulparindo: [900, 377], lucas: [180, 444], takis: [568, 588] };
+  const IMG_DIM = {
+    pulparindo: [900, 377], lucas: [180, 444], takis: [568, 588], 'paleta-mango': [449, 480], 'paleta-sandia': [451, 480], 'lucas-muecas': [174, 500],
+    'paleta-miguelito': [384, 480], 'bombonbum-tajin': [285, 500], flechazo: [335, 470], 'gomas-mango': [640, 600], 'combo-sandia': [265, 420], 'combo-miguelito': [194, 420]
+  };
+  const imgSrc = n => `img/${n}.${n === 'gomas-mango' ? 'svg' : 'webp'}`; // Gomas mango es un dibujo mientras llega la foto propia
   function candyArt(d) {
-    if (d.img) return `<img src="img/${d.img}.webp" alt="${esc(d.n)}" width="${IMG_DIM[d.img][0]}" height="${IMG_DIM[d.img][1]}" loading="lazy"${d.wide ? ' class="wide"' : ''}>`;
-    return `<svg viewBox="0 0 100 170" role="img" aria-label="${esc(d.n)}" style="--a:${d.a};--b:${d.b}"><use href="#${d.dib}"/></svg>`;
+    return `<img src="${imgSrc(d.img)}" alt="${esc(d.n)}" width="${IMG_DIM[d.img][0]}" height="${IMG_DIM[d.img][1]}" loading="lazy" decoding="async"${d.wide ? ' class="wide"' : ''}>`;
   }
   function renderDulces() {
     const r = rng(5);
     $('#dulces-track').innerHTML = DULCES.map((d, i) => `
       <div class="candy-w"><article class="candy" style="--r:${((r() - .5) * 7).toFixed(1)}deg">
-        <div class="candy-art" style="--c:${d.c}">${candyArt(d)}</div>
+        <div class="candy-art" style="--c:${d.c};--k:${d.k}">${candyArt(d)}</div>
         <h3>${esc(d.n)}</h3>
         <div class="candy-row"><span class="price">${fmt(d.p)}</span><button type="button" class="add" data-dulce="${i}">Agregar</button></div>
       </article></div>`).join('') + `<div class="candy-end"><span>¿Ya escogiste?</span><button type="button" class="btn gold" data-open-cart>Ver mi pedido</button></div>`;
@@ -1194,6 +1170,15 @@
       const d = DULCES[+b.dataset.dulce];
       addToCart(d.n, 'Unidad', d.p, b);
     });
+    // Safari no siempre nota las fotos que llegan deslizándose de lado: se cargan todas juntas un poco antes de la sección
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(en => {
+        if (!en.some(x => x.isIntersecting)) return;
+        io.disconnect();
+        $$('#dulces-track img').forEach(im => { im.loading = 'eager'; });
+      }, { rootMargin: '120% 0px' });
+      io.observe($('#dulces'));
+    }
   }
 
   function comboVisual(v) {
@@ -1201,11 +1186,10 @@
     const pos = (l, t, h, rot, z) => `class="it" style="left:${l}%;top:${t}%;height:${h}%;translate:-50% -50%;rotate:${rot}deg;z-index:${z}"`;
     const bowl = (k, l, t, h, rot, z = 1) => `<span ${pos(l, t, h, rot, z).replace('class="it"', 'class="it bw"')}><img class="it-in" src="img/tazon-${k}.webp" alt="" width="${TAZON[k].w}" height="${TAZON[k].h}" loading="lazy"></span>`;
     const img = (n, l, t, h, rot, z = 2) => `<span ${pos(l, t, h, rot, z)}><img class="it-in" src="img/${n}.webp" alt="" width="${IMG_DIM[n][0]}" height="${IMG_DIM[n][1]}" loading="lazy"></span>`;
-    const svg = (sym, a, b, l, t, h, rot, z = 3) => `<span ${pos(l, t, h, rot, z)}><svg class="it-in" viewBox="0 0 100 170" style="aspect-ratio:100/170;--a:${a};--b:${b}"><use href="#${sym}"/></svg></span>`;
     if (v === 'triple') return bowl('ahogadas', 30, 38, 36, -6) + bowl('empanizadas', 70, 38, 36, 6) + bowl('enchiladas', 50, 64, 42, 0, 2);
     if (v === 'doble') return bowl('ahogadas', 37, 38, 42, -5) + bowl('empanizadas', 62, 64, 42, 5, 2);
-    if (v === 'mexicano') return bowl('enchiladas', 42, 56, 44, -4) + img('pulparindo', 66, 76, 24, -16, 3) + svg('paleta', '#ff4f6d', '#3fa34d', 76, 38, 52, 16);
-    return bowl('enchiladas', 38, 60, 42, -4) + img('takis', 70, 62, 46, 8, 2) + svg('bombon', '#e8332a', '#3fa34d', 76, 28, 38, 22) + svg('paleta', '#e8332a', '#8f1812', 30, 26, 38, -24, 1);
+    if (v === 'mexicano') return bowl('enchiladas', 42, 56, 44, -4) + img('pulparindo', 66, 76, 24, -16, 3) + img('combo-sandia', 76, 38, 54, 10, 2);
+    return bowl('enchiladas', 38, 60, 42, -4) + img('takis', 70, 64, 46, 8, 3) + img('bombonbum-tajin', 77, 29, 40, 14, 2) + img('combo-miguelito', 28, 27, 42, -20, 1);
   }
   function renderCombos() {
     $('#combos-list').innerHTML = COMBOS.map((c, i) => `
@@ -1500,7 +1484,7 @@
       { c: 'Combos', items: COMBOS.map(c => ({ n: c.n, d: c.it.join(', ') + '.', o: [['Combo', c.p]] })) },
       { c: 'Dulces mexicanos', items: DULCES.map(d => ({ n: d.n, o: [['Unidad', d.p]] })) },
       { c: 'Antojos', link: '#antojos', items: Object.values(FRUTA).map(f => ({ n: f.n, d: f.d + ' Fruta: mango, piña, fresa o uva (+' + fmt(2000) + ').', o: f.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]), link: '#antojos' })) },
-      { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: PAQUETE.map(p => p.n).join(', ') + '.', o: [['Precio por confirmar', 0]], link: '#paquete' }] },
+      { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: PAQUETE.map(p => p.n).join(', ') + '.', o: [['Mismo precio, como lo armes', 0]], link: '#paquete' }] },
       { c: 'Adiciones', items: ADICIONES.map(a => ({ n: a.n, d: 'Para tus gomitas y frutas.', o: a.o })) }
     ];
     let cat = 'Todas';
@@ -1528,7 +1512,8 @@
      --------------------------------------------------------------------- */
   const KEY = 'chilito-pedido-v1';
   let cart = [];
-  try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => x && x.n && x.q > 0); } catch (e) { cart = []; }
+  try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => x && x.n && x.q > 0 && x.n !== 'Paleta elote'); } catch (e) { cart = []; }
+  cart.forEach(x => { if (x.n === 'Tamarindo') { x.n = 'Tamarindo en polvo'; x.k = `${x.n}|${x.o}`; } }); // pedidos guardados con el nombre anterior
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) { /* sin almacenamiento */ } };
 
   function addToCart(n, o, p, srcEl) {
