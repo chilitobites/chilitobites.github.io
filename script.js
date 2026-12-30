@@ -9,6 +9,11 @@
   const WHATSAPP = '573216229216';
 
   // Horario en hora de Colombia. 0 = domingo, 1 = lunes … 6 = sábado. [abre, cierra] en horas (formato 24 h).
+  // Domicilios y pagos (también están escritos en index.html: sección "domicilios", preguntas y datos para Google)
+  // gratis: el domicilio no se cobra en compras MAYORES a ese valor
+  const ENTREGA = { min: 6000, max: 9000, gratis: 100000, dir: 'Calle 18 #43-38, Pandiaco' };
+  const PAGOS = 'efectivo, Nequi, Daviplata, Bre-B o transferencia';
+
   const HORARIO = { 0: [14, 19], 1: [14, 19], 2: [14, 19], 3: [14, 19], 4: [14, 19], 5: [14, 19], 6: [14, 19] };
 
   // Gomitas de la vitrina. picante y acido van de 1 a 5 (las bolitas de cada sabor).
@@ -1610,12 +1615,38 @@
   }
 
   const pedidoLineas = () => cart.map(x => `• ${x.q} × ${x.n}${x.o && x.o !== 'Unidad' && x.o !== 'Combo' ? ` (${x.o})` : ''} — ${x.p ? fmt(x.p * x.q) : 'precio por confirmar'}`);
+  // Entrega: a domicilio o recoger. Se guarda con el pedido
+  const KEY_ENT = 'chilito-entrega-v1';
+  let entrega = 'domicilio';
+  try { if (localStorage.getItem(KEY_ENT) === 'recoger') entrega = 'recoger'; } catch (e) { /* sin almacenamiento */ }
+  const totalPedido = () => cart.reduce((s, x) => s + x.p * x.q, 0);
+  const envioGratis = () => totalPedido() > ENTREGA.gratis;
+  const rango = () => `${fmt(ENTREGA.min)} a ${fmt(ENTREGA.max)}`;
+  const entregaTexto = () => entrega === 'recoger' ? `Lo recojo en ${ENTREGA.dir}`
+    : envioGratis() ? 'A domicilio, gratis por el valor de la compra' : `A domicilio (de ${rango()}, según la distancia)`;
+  function drawEntrega() {
+    const total = totalPedido(), gratis = envioGratis(), falta = ENTREGA.gratis - total;
+    $('#cart-ent').hidden = $('#cart-ship').hidden = !cart.length;
+    const casa = entrega === 'domicilio';
+    $$('[name=entrega]').forEach(b => { b.checked = b.value === entrega; });
+    $('#ent-precio').textContent = gratis ? '¡Gratis!' : rango();
+    const env = $('.env'); env.hidden = !casa; env.classList.toggle('is-gratis', gratis);
+    const t = gratis ? '¡Tu domicilio va gratis! 🎉' : falta > 0 ? `Te faltan <b>${fmt(falta)}</b> para pasar de ${fmt(ENTREGA.gratis)} y tener domicilio gratis` : 'Agrega un antojito más y el domicilio te sale gratis';
+    if ($('#env-text').innerHTML !== t) $('#env-text').innerHTML = t;
+    $('#env-i').style.transform = `scaleX(${gratis ? 1 : Math.min(.97, total / ENTREGA.gratis).toFixed(3)})`;
+    const paga = `Pagas al recibir: ${PAGOS.replace('Bre-B', '<span class="nb">Bre-B</span>')}.`;
+    $('#ent-dir').innerHTML = casa ? `Llega en unos 30 minutos. ${paga}` : `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`;
+    $('#note-label').innerHTML = casa ? '¿A dónde lo llevamos? <small>Y si quieres, una nota</small>' : 'Nota para tu pedido <small>(opcional)</small>';
+    $('#cart-note').placeholder = casa ? 'Tu nombre, barrio y dirección' : 'Ej.: tu nombre o a qué hora pasas';
+    $('#cart-ship').innerHTML = !casa ? 'Lo recoges en Pandiaco. Pagas al recibir.' : gratis ? '<b>Domicilio gratis.</b> Pagas al recibir.' : `+ domicilio, de <b>${rango()}</b>. Pagas al recibir.`;
+  }
+
   function message() {
     const lines = pedidoLineas();
     const total = cart.reduce((s, x) => s + x.p * x.q, 0);
     const pend = cart.some(x => !x.p);
     const note = ($('#cart-note').value || '').trim();
-    let m = `¡Hola, Chilito Bites! 🌶️ Quiero hacer este pedido:\n\n${lines.join('\n')}\n\nTotal: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
+    let m = `¡Hola, Chilito Bites! 🌶️ Quiero hacer este pedido:\n\n${lines.join('\n')}\n\nTotal: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}\nEntrega: ${entregaTexto()}`;
     if (note) m += `\n\nNota: ${note}`;
     return m;
   }
@@ -1642,6 +1673,7 @@
     send.setAttribute('aria-disabled', cart.length ? 'false' : 'true');
     $('#cart-clear').hidden = !cart.length;
     $('#cart-share').hidden = !cart.length;
+    drawEntrega();
     if (count) $('.fab').classList.add('is-shown');
   }
 
@@ -1672,6 +1704,11 @@
       if (e.target.closest('[data-open-cart]')) { e.preventDefault(); openCart(); }
     });
     $('#cart-close').addEventListener('click', closeCart);
+    $('.ent-op').addEventListener('change', e => {
+      entrega = e.target.value;
+      try { localStorage.setItem(KEY_ENT, entrega); } catch (err) { /* sin almacenamiento */ }
+      drawCart();
+    });
     $('#cart-veil').addEventListener('click', closeCart);
     document.addEventListener('keydown', e => {
       if (!$('#share').hidden) { shareKeys(e); return; }
@@ -1910,9 +1947,10 @@
     const CX = 50, CW = W - 100, cardTop = 500;
     c.font = '600 34px Nunito, sans-serif';
     const noteLines = note ? wrapText(c, note, CW - 150, 6) : [];
+    const entL = wrapText(c, `${entregaTexto()}. Pago al recibir.`, CW - 150, 3), entH = 92 + entL.length * 46;
     const listTop = cardTop + 78, ty = listTop + rowHeights(c, rows, CW, ROW, true).reduce((a, h) => a + h, 0) + (more ? ROW : 0) + 6;
     const totH = pend ? 186 : 160, noteH = noteLines.length ? 92 + noteLines.length * 46 : 0;
-    const cardBottom = ty + totH + (noteH ? noteH + 24 : 0) + 24;
+    const cardBottom = ty + totH + entH + 24 + (noteH ? noteH + 24 : 0) + 24;
     const H = Math.max(1350, cardBottom + 190);
     cv.height = H; c = cv.getContext('2d');
 
@@ -1948,13 +1986,14 @@
     }
     const dash = drawRows(c, rows, more, CX, CW, listTop, ROW, nRows, true);
     drawTotal(c, CX, CW, ty, dash);
-    if (noteH) {
-      const ny = ty + totH + 6;
-      rrect(c, CX + 40, ny, CW - 80, noteH, 28); c.fillStyle = '#f6e0b6'; c.fill();
-      c.textAlign = 'left'; c.fillStyle = RED; c.font = '400 36px Anton, Impact, sans-serif'; c.fillText('NOTA', CX + 78, ny + 58);
+    const caja = (ny, h, titulo, lineas) => {
+      rrect(c, CX + 40, ny, CW - 80, h, 28); c.fillStyle = '#f6e0b6'; c.fill();
+      c.textAlign = 'left'; c.fillStyle = RED; c.font = '400 36px Anton, Impact, sans-serif'; c.fillText(titulo, CX + 78, ny + 58);
       c.fillStyle = BROWN; c.font = '600 34px Nunito, sans-serif';
-      noteLines.forEach((l, i) => c.fillText(l, CX + 78, ny + 106 + i * 46));
-    }
+      lineas.forEach((l, i) => c.fillText(l, CX + 78, ny + 106 + i * 46));
+    };
+    caja(ty + totH + 6, entH, 'ENTREGA', entL);
+    if (noteH) caja(ty + totH + entH + 30, noteH, entrega === 'domicilio' ? 'DIRECCIÓN Y NOTA' : 'NOTA', noteLines);
     c.restore();
     // pie
     c.textAlign = 'center'; c.fillStyle = CREAM; c.font = '600 34px Fredoka, sans-serif';
@@ -2033,10 +2072,10 @@
     const note = ($('#cart-note').value || '').trim();
     const tot = `${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
     const lista = cart.length > FOTO_MAX ? `\n\nTodo mi pedido:\n${pedidoLineas().join('\n')}\n` : '';
-    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}${note ? `\nNota: ${note}` : ''}`;
+    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}\nEntrega: ${entregaTexto()}.${note ? `\nNota: ${note}` : ''}`;
     waHello = lista
-      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nYa les envío la foto 👇`
-      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). Ya les envío la foto con todo 👇`;
+      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nEntrega: ${entregaTexto()}.\nYa les envío la foto 👇`
+      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). ${entregaTexto()}. Ya les envío la foto con todo 👇`;
     // Celular: dos pasos con "compartir". Computador: copiar la foto y abrir el chat (o descargarla)
     const coarse = matchMedia('(pointer: coarse)').matches;
     sendMode = canShareNow && coarse ? 'steps' : canClip() ? 'clip' : canShareNow ? 'share' : 'download';
@@ -2735,6 +2774,15 @@
     gsap.to('#paquete .pat', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '#paquete', start: 'top bottom', end: 'bottom top', scrub: .6 } });
     // Carta
     gsap.from('.carta-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#carta', start: 'top 70%' } });
+    // Domicilios: la moto cruza Pasto mientras se baja la página
+    gsap.from('.envios-head > *', { y: 40, opacity: 0, stagger: .08, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#domicilios', start: 'top 65%' } });
+    gsap.from('.ec', { y: 60, opacity: 0, rotation: k => [-4, 3, -3, 4][k % 4], stagger: .09, duration: .7, ease: 'back.out(1.5)', clearProps: 'transform,opacity', scrollTrigger: { trigger: '.envios-grid', start: 'top 82%' } });
+    gsap.from('.pagos h3, .pagos li, .pagos p', { y: 24, opacity: 0, stagger: .05, duration: .5, ease: 'power3.out', scrollTrigger: { trigger: '.pagos', start: 'top 88%' } });
+    const ruta = $('.ruta'), moto = $('.moto'), meta = () => ruta.offsetWidth * (window.innerWidth <= 760 ? .7 : .83) - moto.getBoundingClientRect().width;
+    gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: ruta, start: 'top 98%', end: 'bottom 52%', scrub: .6, invalidateOnRefresh: true } })
+      .fromTo(moto, { x: () => -moto.getBoundingClientRect().width * .6 }, { x: meta, duration: 1 }, 0)
+      .fromTo('.rueda', { rotation: 0, svgOrigin: k => (k ? '190 156' : '58 156') }, { rotation: 1100, duration: 1 }, 0)
+      .fromTo('.pin', { scale: 0, transformOrigin: '50% 100%' }, { scale: 1, duration: .12, ease: 'back.out(3)' }, .86);
     // Al por mayor: los tazones caen dentro de la caja
     gsap.from('.mayor-copy > :not(.mayor-list), .mayor-list li', { y: 40, opacity: 0, stagger: .07, duration: .7, ease: 'power3.out', scrollTrigger: { trigger: '#mayoristas', start: 'top 60%' } });
     gsap.timeline({ scrollTrigger: { trigger: '#mayor-art', start: 'top 68%' } })
@@ -2817,8 +2865,8 @@
   $$('[data-drip]').forEach((el, i) => makeDrip(el, 31 + i * 7));
   $$('.papel').forEach(makePapel);
   $$('[data-tape]').forEach(el => {
-    const words = XMAS ? ['Feliz Navidad', 'Dulce', 'Ácido', 'Picantico', 'Regala Chilito Bites', 'Chamoy', 'Tajín', 'Hecho en Pasto']
-      : ['Dulce', 'Ácido', 'Picantico', 'Chamoy', 'Tajín', 'Hecho en Pasto', 'Pica rico'];
+    const words = XMAS ? ['Feliz Navidad', 'Dulce', 'Ácido', 'Picantico', 'Regala Chilito Bites', 'Chamoy', 'Tajín', 'Domicilios a todo Pasto']
+      : ['Dulce', 'Ácido', 'Picantico', 'Chamoy', 'Tajín', 'Domicilios a todo Pasto', 'Pica rico'];
     const sep = XMAS ? '<em><i class="xsep"></i></em>' : '<em>✦</em>';
     const one = words.map(w => `<span>${w}</span><span>${sep}</span>`).join('');
     el.innerHTML = one + one + one + one;
