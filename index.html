@@ -92,7 +92,7 @@
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=34">
+<link rel="stylesheet" href="styles.css?v=35">
 <script>
   /* Marca la página antes de pintarla: con JavaScript y, si la persona no pidió reducir movimiento, con animaciones */
   document.documentElement.classList.add('js');
@@ -173,7 +173,7 @@
   </button>
 </header>
 
-<div class="mmenu" id="menu-movil" hidden>
+<div class="mmenu" id="menu-movil" data-lenis-prevent hidden>
   <nav aria-label="Menú del celular">
     <a href="#asi"><i>01</i>Así se hacen</a>
     <a href="#gomitas"><i>02</i>Gomitas</a>
@@ -586,7 +586,7 @@
 
 <!-- Pedido (carrito) -->
 <div class="cart-veil" id="cart-veil" hidden></div>
-<aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+<aside class="cart" id="cart" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
   <div class="cart-head">
     <h2 id="cart-title">Tu pedido</h2>
     <button class="x" type="button" id="cart-close" aria-label="Cerrar">×</button>
@@ -598,7 +598,7 @@
       <p>Tu pedido está vacío.<br>Agrega gomitas, dulces o fruta.</p>
     </div>
     <div class="cart-ent" id="cart-ent" hidden>
-      <div class="env"><p id="env-text" aria-live="polite"></p><div class="env-bar" aria-hidden="true"><i id="env-i"></i></div></div>
+      <div class="env"><p id="env-text" aria-live="polite"></p><div class="env-bar" aria-hidden="true"><i id="env-i"></i></div><div class="env-sug" id="env-sug" role="group" aria-label="Productos para llegar al domicilio gratis"></div></div>
       <p class="ent-t" id="ent-t">¿Cómo lo quieres?</p>
       <div class="ent-op" role="radiogroup" aria-labelledby="ent-t">
         <label><input type="radio" name="entrega" value="domicilio" checked><span><b>A domicilio</b><small id="ent-precio"></small></span></label>
@@ -607,8 +607,9 @@
       <p class="ent-dir" id="ent-dir"></p>
     </div>
     <label class="cart-note"><span id="note-label">Nota para tu pedido <small>(opcional)</small></span>
-      <textarea id="cart-note" rows="2" placeholder="Ej.: tu nombre, barrio o a qué hora lo quieres"></textarea>
+      <textarea id="cart-note" rows="2" maxlength="600" placeholder="Ej.: tu nombre, barrio o a qué hora lo quieres"></textarea>
     </label>
+    <p class="note-falta" id="note-falta" role="alert"></p>
   </div>
   <div class="cart-foot">
     <p class="cart-total"><span>Total</span><b id="cart-total">$0</b></p>
@@ -630,7 +631,7 @@
 
 <!-- Compartir mi pedido: imagen tamaño historia -->
 <div class="share" id="share" hidden>
-  <div class="share-card" role="dialog" aria-modal="true" aria-labelledby="share-title">
+  <div class="share-card" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="share-title">
     <button class="x" type="button" id="share-close" aria-label="Cerrar">×</button>
     <h2 id="share-title">Tu pedido, listo pa' presumir</h2>
     <div class="share-img" id="share-box">
@@ -655,6 +656,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script src="script.js?v=34"></script>
+<script src="script.js?v=35"></script>
 </body>
 </html>

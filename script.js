@@ -1,6 +1,7 @@
 /* CHILITO BITES: menú, pedido por WhatsApp y movimiento de la página */
 (() => {
   'use strict';
+  const T0 = performance.now(); // para saber si el equipo es lento (ver intro)
 
   /* =====================================================================
      CONFIGURACIÓN · Para cambiar precios, productos u horario, edita aquí.
@@ -74,11 +75,12 @@
     { n: 'Gomas mango', p: 4500, img: 'gomas-mango', c: '#f2d29b', k: '#b5221b' }
   ];
 
+  // sep: qué trae cada combo (producto y tamaño: 0 = 100 g, 1 = 200 g), para calcular el ahorro
   const COMBOS = [
-    { n: 'Triple antojo', p: 23000, it: ['100 g de gomitas enchiladas', '100 g de gomitas ahogadas', '100 g de gomitas empanizadas'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple' },
-    { n: 'Doble antojo', p: 31000, it: ['200 g de gomitas ahogadas', '200 g de gomitas empanizadas'], cc: '#f2d29b', ct: '#2b0d09', vis: 'doble' },
-    { n: 'Antojito mexicano', p: 11000, it: ['100 g de gomitas enchiladas', '1 Pulparindo', '1 paleta de sandía'], cc: '#3a5a2c', ct: '#fff1d6', vis: 'mexicano' },
-    { n: 'Antojito explosión', p: 14000, it: ['100 g de gomitas enchiladas', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#6b3420', ct: '#fff1d6', vis: 'explosion' }
+    { n: 'Triple antojo', p: 23000, it: ['100 g de gomitas enchiladas', '100 g de gomitas ahogadas', '100 g de gomitas empanizadas'], cc: '#b5221b', ct: '#fff1d6', vis: 'triple', sep: [['Gomitas enchiladas', 0], ['Gomitas ahogadas', 0], ['Gomitas empanizadas', 0]] },
+    { n: 'Doble antojo', p: 31000, it: ['200 g de gomitas ahogadas', '200 g de gomitas empanizadas'], cc: '#f2d29b', ct: '#2b0d09', vis: 'doble', sep: [['Gomitas ahogadas', 1], ['Gomitas empanizadas', 1]] },
+    { n: 'Antojito mexicano', p: 11000, it: ['100 g de gomitas enchiladas', '1 Pulparindo', '1 paleta de sandía'], cc: '#3a5a2c', ct: '#fff1d6', vis: 'mexicano', sep: [['Gomitas enchiladas', 0], ['Pulparindo'], ['Paleta sandía']] },
+    { n: 'Antojito explosión', p: 14000, it: ['100 g de gomitas enchiladas', '1 Bombónbum Tajín', '1 paquete de Takis', '1 paleta Miguelito'], cc: '#6b3420', ct: '#fff1d6', vis: 'explosion', sep: [['Gomitas enchiladas', 0], ['Bombónbum Tajín'], ['Takis'], ['Paleta Miguelito']] }
   ];
 
   const FRUTA = {
@@ -145,7 +147,7 @@
     gsap.registerPlugin(ScrollTrigger);
     // Sin recálculo extra al terminar de leer la página: las secciones fijas ya piden uno al crearse,
     // y vuelve a hacerlo al cargar las fotos (cada recálculo cuesta en celulares lentos)
-    ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,load,resize' });
+    ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,resize' });
   }
 
   // Números al azar pero siempre iguales (para que los dibujos no cambien en cada visita)
@@ -544,7 +546,8 @@
     hero.classList.remove('compact', 'tuck'); copy.style.maxWidth = '';
     if (gapEl) gapEl.style.setProperty('--gap', '0px');
     chars2.style.translate = '';
-    const portrait = W < 760 || H > W * 1.05;
+    const bajo = H <= 500 && W > H; // celular acostado
+    const portrait = !bajo && (W < 760 || H > W * 1.05);
     const mb = Math.max(20, H * .03), gap = Math.max(12, H * .022);
     const lineM = fs => { const r1 = elRect(ch1[0], hero), r2 = elRect(ch2[0], hero); return { top1: r1[1] + K.top * fs, top2: r2[1] + K.top * fs, base2: r2[1] + K.base * fs }; };
     const bagFrom = (yTop, yBot, maxH) => { const bh = Math.max(140, Math.min((yBot - yTop) / (e1 - e0), maxH)); return { cx: W / 2, cy: yTop - bh * e0, bw: bh * PORTADA.ratio, bh, ang, out: PORTADA.out }; };
@@ -587,7 +590,7 @@
       const m = lineM(f), capH = m.base2 - m.top2, mh = Math.min(maxH, W * PORTADA.wide[portrait ? 0 : 1] / PORTADA.ratio);
       const r = fitBag(m.top2 + capH * PORTADA.top[portrait ? 0 : 1], mh, m.base2);
       B = r.Bt;
-      if (r.short <= 0 || f < fs0 * .6) break;
+      if (bajo || r.short <= 0 || f < fs0 * .6) break;
       f *= 1 - r.short / (1.6 * f) - .01;
     }
     hero.style.setProperty('--bag-top', (B.cy - B.bh / 2).toFixed(1) + 'px');
@@ -605,11 +608,12 @@
       const word = $('.slide-word', s0), info = $('.slide-info', s0), buy = $('.slide-buy', s0);
       const g2 = Math.max(10, SH * .02);
       const t2 = word.offsetTop + word.offsetHeight + g2;
-      const mobile = SW < 900;
-      const b2 = mobile ? info.offsetTop - g2 : SH - Math.max(76, SH * .1);
+      const bajo = SH <= 500 && SW > SH; // celular acostado
+      const mobile = SW < 900 && !bajo;
+      const b2 = bajo ? SH - 12 : mobile ? info.offsetTop - g2 : SH - Math.max(76, SH * .1);
       // Tazones: todos de la misma altura; el más ancho decide cuánto cabe
       const TR = Math.max(...Object.values(TAZON).map(t => t.w / t.h));
-      let h2 = Math.min(b2 - t2, SH * .5);
+      let h2 = Math.min(b2 - t2, SH * (bajo ? .64 : .5));
       if (!mobile) {
         const half = Math.min(SW / 2 - (info.offsetLeft + info.offsetWidth) - 16, buy.offsetLeft - SW / 2 - 16);
         h2 = Math.min(h2, half * 2 / TR);
@@ -1197,6 +1201,8 @@
     if (v === 'mexicano') return bowl('enchiladas', 42, 56, 44, -4) + img('pulparindo', 66, 76, 24, -16, 3) + img('combo-sandia', 76, 38, 54, 10, 2);
     return bowl('enchiladas', 38, 60, 42, -4) + img('takis', 70, 64, 46, 8, 3) + img('bombonbum-tajin', 77, 29, 40, 14, 2) + img('combo-miguelito', 28, 27, 42, -20, 1);
   }
+  // Lo que valdría el combo comprando cada cosa por separado (sale de los precios de arriba)
+  const porSeparado = c => c.sep.reduce((t, [n, i]) => t + (i === undefined ? DULCES.find(x => x.n === n).p : GOMITAS.find(x => x.n === n).o[i][2]), 0);
   function renderCombos() {
     $('#combos-list').innerHTML = COMBOS.map((c, i) => `
       <article class="combo" style="--i:${i};--cc:${c.cc};--ct:${c.ct}">
@@ -1205,6 +1211,7 @@
           <p class="combo-num">Combo 0${i + 1}</p>
           <h3>${esc(c.n)}</h3>
           <ul>${c.it.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          ${porSeparado(c) > c.p ? `<p class="combo-ahorro"><b>Ahorras ${fmt(porSeparado(c) - c.p)}</b> <span>Por separado: ${fmt(porSeparado(c))}</span></p>` : ''}
           <div class="combo-foot"><span class="combo-price">${fmt(c.p)}</span><button class="btn" type="button" data-combo="${i}">Agregar al pedido</button></div>
         </div>
       </article>`).join('');
@@ -1619,6 +1626,14 @@
   const KEY_ENT = 'chilito-entrega-v1';
   let entrega = 'domicilio';
   try { if (localStorage.getItem(KEY_ENT) === 'recoger') entrega = 'recoger'; } catch (e) { /* sin almacenamiento */ }
+  let sinDir = false; // ya se avisó que falta la dirección
+  function faltaDireccion() {
+    if (entrega !== 'domicilio' || sinDir || $('#cart-note').value.trim()) return false;
+    sinDir = true;
+    $('#note-falta').textContent = 'Escribe tu dirección para llevarte el pedido. Si prefieres darla por WhatsApp, toca otra vez "Enviar pedido".';
+    const n = $('#cart-note'); n.focus({ preventScroll: true }); $('#note-falta').scrollIntoView({ block: 'nearest', behavior: motion ? 'smooth' : 'auto' });
+    return true;
+  }
   const totalPedido = () => cart.reduce((s, x) => s + x.p * x.q, 0);
   const envioGratis = () => totalPedido() > ENTREGA.gratis;
   const rango = () => `${fmt(ENTREGA.min)} a ${fmt(ENTREGA.max)}`;
@@ -1633,9 +1648,16 @@
     const env = $('.env'); env.hidden = !casa; env.classList.toggle('is-gratis', gratis);
     const t = gratis ? '¡Tu domicilio va gratis! 🎉' : falta > 0 ? `Te faltan <b>${fmt(falta)}</b> para pasar de ${fmt(ENTREGA.gratis)} y tener domicilio gratis` : 'Agrega un antojito más y el domicilio te sale gratis';
     if ($('#env-text').innerHTML !== t) $('#env-text').innerHTML = t;
+    // Si falta poco, se sugieren los productos más baratos que alcanzan a pasar el valor
+    const sug = casa && !gratis && cart.length && falta <= 20000 ? [
+      ...DULCES.map(x => [x.n, 'Unidad', x.p]), ...ADICIONES.map(x => [x.n, x.o[0][0], x.o[0][1]]), ...GOMITAS.flatMap(g => g.o.slice(0, 2).map(o => [g.n, `${o[0]} · ${o[1]}`, o[2]]))
+    ].filter(x => x[2] > falta).sort((a, b) => a[2] - b[2]).slice(0, 3) : [];
+    const sh = sug.map(([n, o, p]) => `<button type="button" data-sn="${esc(n)}" data-so="${esc(o)}" data-sp="${p}">+ ${esc(n)}${o === 'Unidad' ? '' : ` ${esc(o.split(' · ').pop())}`} <b>${fmt(p)}</b></button>`).join('');
+    if ($('#env-sug').innerHTML !== sh) $('#env-sug').innerHTML = sh;
     $('#env-i').style.transform = `scaleX(${gratis ? 1 : Math.min(.97, total / ENTREGA.gratis).toFixed(3)})`;
     const paga = `Pagas al recibir: ${PAGOS.replace('Bre-B', '<span class="nb">Bre-B</span>')}.`;
-    $('#ent-dir').innerHTML = casa ? `Llega en unos 30 minutos. ${paga}` : `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`;
+    const h = estadoHoy();
+    $('#ent-dir').innerHTML = casa ? `${h.open ? 'Llega en unos 30 minutos.' : `<b>Ahora estamos cerrados.</b> Déjanos tu pedido y lo llevamos desde ${h.cuando.replace('p. m.', 'p.&nbsp;m.')}.`} ${paga}` : `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`;
     $('#note-label').innerHTML = casa ? '¿A dónde lo llevamos? <small>Y si quieres, una nota</small>' : 'Nota para tu pedido <small>(opcional)</small>';
     $('#cart-note').placeholder = casa ? 'Tu nombre, barrio y dirección' : 'Ej.: tu nombre o a qué hora pasas';
     $('#cart-ship').innerHTML = !casa ? 'Lo recoges en Pandiaco. Pagas al recibir.' : gratis ? '<b>Domicilio gratis.</b> Pagas al recibir.' : `+ domicilio, de <b>${rango()}</b>. Pagas al recibir.`;
@@ -1647,7 +1669,7 @@
     const pend = cart.some(x => !x.p);
     const note = ($('#cart-note').value || '').trim();
     let m = `¡Hola, Chilito Bites! 🌶️ Quiero hacer este pedido:\n\n${lines.join('\n')}\n\nTotal: ${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}\nEntrega: ${entregaTexto()}`;
-    if (note) m += `\n\nNota: ${note}`;
+    if (note) m += `\n\n${entrega === 'domicilio' ? 'Dirección y nota' : 'Nota'}: ${note}`;
     return m;
   }
 
@@ -1679,7 +1701,8 @@
 
   let cartFrom = null;
   function openCart() {
-    cartFrom = document.activeElement;
+    cartFrom = document.activeElement; sinDir = false; $('#note-falta').textContent = ''; drawEntrega();
+    if (motion) gsap.killTweensOf(['#cart', '#cart-veil']); // si se estaba cerrando, que ese cierre no lo esconda
     $('#cart-veil').hidden = false; $('#cart').hidden = false;
     document.body.classList.add('no-scroll');
     if (lenis) lenis.stop();
@@ -1704,8 +1727,12 @@
       if (e.target.closest('[data-open-cart]')) { e.preventDefault(); openCart(); }
     });
     $('#cart-close').addEventListener('click', closeCart);
+    $('#env-sug').addEventListener('click', e => {
+      const b = e.target.closest('[data-sn]'); if (!b) return;
+      addToCart(b.dataset.sn, b.dataset.so, +b.dataset.sp); $('[name=entrega]:checked').focus({ preventScroll: true });
+    });
     $('.ent-op').addEventListener('change', e => {
-      entrega = e.target.value;
+      entrega = e.target.value; $('#note-falta').textContent = '';
       try { localStorage.setItem(KEY_ENT, entrega); } catch (err) { /* sin almacenamiento */ }
       drawCart();
     });
@@ -1716,7 +1743,7 @@
       if (e.key === 'Escape') closeCart();
       // Con el pedido abierto, el tabulador da vueltas solo dentro del pedido
       if (e.key === 'Tab') {
-        const f = $$('#cart a[href], #cart button, #cart textarea, #toast button').filter(el => !el.disabled && el.offsetParent && el.getAttribute('aria-disabled') !== 'true');
+        const f = $$('#cart a[href], #cart button, #cart input:checked, #cart textarea, #toast button').filter(el => !el.disabled && el.offsetParent && el.getAttribute('aria-disabled') !== 'true');
         if (!f.length) return;
         const i = f.indexOf(document.activeElement);
         if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -1737,7 +1764,7 @@
       }
     });
     try { $('#cart-note').value = cart.length ? localStorage.getItem(KEY_NOTA) || '' : ''; } catch (e) { /* sin almacenamiento */ }
-    $('#cart-note').addEventListener('input', () => { saveNote(); $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
+    $('#cart-note').addEventListener('input', () => { $('#note-falta').textContent = ''; saveNote(); $('#cart-send').href = cart.length ? waLink(message()) : waLink(''); });
     $('#cart-clear').addEventListener('click', () => {
       const antes = cart, nota = $('#cart-note').value;
       cart = []; $('#cart-note').value = ''; save(); saveNote(); drawCart(); $('#cart-close').focus();
@@ -1946,7 +1973,7 @@
     const ROW = 104, nRows = rows.length + (more ? 1 : 0);
     const CX = 50, CW = W - 100, cardTop = 500;
     c.font = '600 34px Nunito, sans-serif';
-    const noteLines = note ? wrapText(c, note, CW - 150, 6) : [];
+    const noteLines = note ? wrapText(c, note, CW - 150, 40) : [];
     const entL = wrapText(c, `${entregaTexto()}. Pago al recibir.`, CW - 150, 3), entH = 92 + entL.length * 46;
     const listTop = cardTop + 78, ty = listTop + rowHeights(c, rows, CW, ROW, true).reduce((a, h) => a + h, 0) + (more ? ROW : 0) + 6;
     const totH = pend ? 186 : 160, noteH = noteLines.length ? 92 + noteLines.length * 46 : 0;
@@ -1997,7 +2024,8 @@
     c.restore();
     // pie
     c.textAlign = 'center'; c.fillStyle = CREAM; c.font = '600 34px Fredoka, sans-serif';
-    c.fillText('Pedido hecho en chilitobites.github.io', W / 2, H - 96);
+    const sitio = /^(localhost|127\.|$)/.test(location.hostname) ? 'chilitobites.github.io' : location.hostname.replace(/^www\./, '');
+    c.fillText(`Pedido hecho en ${sitio}`, W / 2, H - 96);
     c.fillStyle = GOLD; c.font = '600 30px Fredoka, sans-serif';
     c.fillText(XMAS ? '¡Feliz Navidad! · Chilito Bites · Pasto, Nariño' : 'Chilito Bites · Pasto, Nariño', W / 2, H - 50);
     return cv;
@@ -2044,6 +2072,7 @@
     go.hidden = true; dl.hidden = true; txt.hidden = true;
     wab.hidden = !wa; wab.disabled = true; wab.innerHTML = WA_ICO + '<span>Preparando la foto…</span>';
     tip.innerHTML = wa ? 'Estamos armando la foto de tu pedido…' : 'Súbela a tus historias o mándala por WhatsApp y etiquétanos: <b>@chilito_bites</b>';
+    if (motion) gsap.killTweensOf('.share-card'); // si se estaba cerrando, que ese cierre no la esconda
     $('#share').hidden = false;
     if (motion) gsap.fromTo('.share-card', { y: 40, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .45, ease: 'back.out(1.6)' });
     setTimeout(() => $('#share-close').focus(), 60);
@@ -2072,10 +2101,11 @@
     const note = ($('#cart-note').value || '').trim();
     const tot = `${fmt(total)}${pend ? ' + lo que esté por confirmar' : ''}`;
     const lista = cart.length > FOTO_MAX ? `\n\nTodo mi pedido:\n${pedidoLineas().join('\n')}\n` : '';
-    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}\nEntrega: ${entregaTexto()}.${note ? `\nNota: ${note}` : ''}`;
+    const nota = note ? `\n${entrega === 'domicilio' ? 'Dirección y nota' : 'Nota'}: ${note}` : '';
+    waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}\nEntrega: ${entregaTexto()}.${nota}`;
     waHello = lista
-      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nEntrega: ${entregaTexto()}.\nYa les envío la foto 👇`
-      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). ${entregaTexto()}. Ya les envío la foto con todo 👇`;
+      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nEntrega: ${entregaTexto()}.${nota}\nYa les envío la foto 👇`
+      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). ${entregaTexto()}.${nota}${nota ? '\n' : ' '}Ya les envío la foto con todo 👇`;
     // Celular: dos pasos con "compartir". Computador: copiar la foto y abrir el chat (o descargarla)
     const coarse = matchMedia('(pointer: coarse)').matches;
     sendMode = canShareNow && coarse ? 'steps' : canClip() ? 'clip' : canShareNow ? 'share' : 'download';
@@ -2135,7 +2165,7 @@
   }
   function bindShare() {
     $('#cart-share').addEventListener('click', () => openShare('story'));
-    $('#cart-send').addEventListener('click', e => { e.preventDefault(); if (cart.length) openShare('wa'); });
+    $('#cart-send').addEventListener('click', e => { e.preventDefault(); if (cart.length && !faltaDireccion()) openShare('wa'); });
     $('#share-close').addEventListener('click', closeShare);
     $('#share').addEventListener('click', e => { if (e.target === e.currentTarget) closeShare(); });
     $('#share-go').addEventListener('click', () => {
@@ -2204,10 +2234,8 @@
      HORARIO: abierto o cerrado ahora
      --------------------------------------------------------------------- */
   const fmtH = h => `${h % 12 || 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
-  // Aviso de fechas especiales en la tarjeta Horario (el texto está en index.html, "hours-aviso"): se quita solo después de este día
-  const AVISO_HASTA = '2027-01-01';
-  function status() {
-    try { $('#hours-aviso').hidden = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()) > AVISO_HASTA; } catch (e) { /* sin aviso */ }
+  // ¿Está abierto a esta hora de Colombia? Si no, cuándo abre
+  function estadoHoy() {
     let d, h, m;
     try {
       const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Bogota', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
@@ -2216,15 +2244,23 @@
       h = +get('hour') % 24; m = +get('minute');
     } catch (e) { const n = new Date(); d = n.getDay(); h = n.getHours(); m = n.getMinutes(); }
     const now = h + m / 60, today = HORARIO[d];
-    let open = false, txt;
-    if (today && now >= today[0] && now < today[1]) { open = true; txt = `Abierto ahora · hasta las ${fmtH(today[1])}`; }
-    else if (today && now < today[0]) txt = `Cerrado · abrimos hoy a las ${fmtH(today[0])}`;
+    if (today && now >= today[0] && now < today[1]) return { open: true, txt: `Abierto ahora · hasta las ${fmtH(today[1])}`, cuando: '' };
+    let cuando;
+    if (today && now < today[0]) cuando = `hoy a las ${fmtH(today[0])}`;
     else {
       let k = 1; while (k < 8 && !HORARIO[(d + k) % 7]) k++;
-      const nx = HORARIO[(d + k) % 7];
-      const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-      txt = `Cerrado · abrimos ${k === 1 ? 'mañana' : 'el ' + dias[(d + k) % 7]} a las ${fmtH(nx[0])}`;
+      const nx = HORARIO[(d + k) % 7], dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      cuando = `${k === 1 ? 'mañana' : 'el ' + dias[(d + k) % 7]} a las ${fmtH(nx[0])}`;
     }
+    return { open: false, txt: `Cerrado · abrimos ${cuando}`, cuando };
+  }
+
+  // Aviso de fechas especiales en la tarjeta Horario (el texto está en index.html, "hours-aviso"): se quita solo después de este día
+  const AVISO_HASTA = '2027-01-01';
+  function status() {
+    try { $('#hours-aviso').hidden = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()) > AVISO_HASTA; } catch (e) { /* sin aviso */ }
+    const { open, txt } = estadoHoy();
+    drawEntrega();
     $$('[data-status]').forEach(el => { el.hidden = false; el.textContent = open ? 'Abierto ahora' : 'Cerrado ahora'; el.classList.toggle('is-closed', !open); });
     $$('[data-status-text]').forEach(el => { el.textContent = txt; el.classList.toggle('is-closed', !open); });
   }
@@ -2394,12 +2430,21 @@
      ANIMACIONES
      --------------------------------------------------------------------- */
 
+  let lento = null;
+  const equipoLento = () => { if (lento === null) lento = performance.now() - T0 > 450 || performance.now() > 2800; return lento; };
   function intro(onDone) {
     const L = $('#loader');
     let seen = false;
     try { seen = sessionStorage.getItem('chilito-intro') === '1'; sessionStorage.setItem('chilito-intro', '1'); } catch (e) { seen = true; }
     if (!motion || seen) { onDone(); return; }
     L.classList.add('on');
+    if (equipoLento()) { // celular modesto o conexión lenta: se muestra la portada de una vez
+      onDone();
+      const fin = () => L.remove();
+      if (L.animate) L.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 420, delay: 60, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).onfinish = fin;
+      setTimeout(fin, 900);
+      return;
+    }
     const tl = gsap.timeline({ onComplete: () => { L.remove(); } });
     tl.from('.loader-logo', { scale: .3, rotation: -18, opacity: 0, duration: .8, ease: 'back.out(2.2)' })
       .from('.loader-txt', { y: 14, opacity: 0, duration: .4 }, .3)
@@ -2407,7 +2452,6 @@
       .to('.loader-logo', { rotation: 6, duration: .12, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1)
       .add(onDone, 1.25)
       .to(L, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'expo.inOut' }, 1.2);
-    if (performance.now() > 2500) tl.timeScale(1.8); // si la página tardó en llegar, la bienvenida va más rápido
     L.addEventListener('click', () => tl.progress(1));
   }
 
@@ -2420,6 +2464,7 @@
       .add(() => ribs.hero.draw(2.2), .35)
       .from('.hero .fl', { scale: 0, opacity: 0, duration: .7, stagger: .05, ease: 'back.out(2)' }, .5)
       .from('.hero-copy > *, .hero-foot > *, .badge', { y: 26, opacity: 0, duration: .6, stagger: .06, ease: 'power3.out' }, .7);
+    if (equipoLento()) tl.timeScale(1.8);
   }
 
   function animate() {
@@ -2484,7 +2529,8 @@
     // El resto se arma por partes, de arriba hacia abajo: la portada aparece y responde sin esperar a toda la página
     const cola = [processScene, showcase, dulces, combos, reveals, finalScene, guias];
     const listo = () => {
-      armarYa = () => {}; doc.classList.add('armada'); anotarAltos();
+      if (hecho) return;
+      hecho = true; armarYa = () => {}; doc.classList.add('armada'); anotarAltos(); medirTodo();
       setTimeout(cuidarFluidez, 3000);
       // Enlace directo a una sección (…/#mayoristas): se llega cuando la página ya tiene su alto final
       let sec = null; try { sec = location.hash.length > 1 && $(location.hash); } catch (e) { sec = null; }
@@ -2496,9 +2542,17 @@
       if (document.readyState !== 'complete') window.addEventListener('load', () => setTimeout(ir, 60));
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(ir, 250));
     };
-    const paso = () => { cola.shift()(); if (cola.length) setTimeout(() => { if (cola.length) paso(); }, 0); else listo(); };
-    armarYa = () => { while (cola.length) cola.shift()(); listo(); };
-    requestAnimationFrame(() => setTimeout(() => { if (cola.length) paso(); }, 0));
+    // ScrollTrigger vuelve a medir toda la página cada vez que una sección se fija. Mientras se arma no hace falta:
+    // se mide una sola vez al final (medirTodo). En un celular lento esto ahorra varios segundos.
+    const sinMedir = f => {
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = cb => (/===/.test(Function.prototype.toString.call(cb)) ? 0 : raf.call(window, cb));
+      try { f(); } finally { window.requestAnimationFrame = raf; }
+    };
+    const paso = () => { sinMedir(cola.shift()); if (cola.length) setTimeout(() => { if (cola.length) paso(); }, 0); else setTimeout(listo, 0); };
+    let hecho = false;
+    armarYa = () => { if (hecho) return; while (cola.length) sinMedir(cola.shift()); listo(); };
+    requestAnimationFrame(() => setTimeout(() => { if (cola.length) paso(); }, equipoLento() ? 520 : 0));
     ['wheel', 'touchmove', 'keydown'].forEach(ev => window.addEventListener(ev, () => armarYa(), { once: true, passive: true }));
   }
   // Lo que depende de dónde queda cada sección va de último, cuando ya están puestas las escenas que se quedan fijas
@@ -2514,7 +2568,7 @@
     });
   }
   // Termina de armar la página de una vez (si alguien baja o toca un enlace antes de tiempo)
-  let armarYa = () => {};
+  let armarYa = () => {}, medirTodo = () => {};
 
   // Equipos modestos: si la página no alcanza a moverse fluida, se apagan los adornos que más pesan
   // (nieve, sombras y vaivén de los flotantes, brillo de las luces y movimiento de la cinta). ?ligero=1 o 0 para probar
@@ -2908,10 +2962,11 @@
     clearTimeout(refT);
     refT = setTimeout(() => {
       if (sig() === lastSig && doRefresh.done) return;
-      if (motion && document.readyState === 'complete') ScrollTrigger.refresh(); // llama a doRefresh primero
-      else doRefresh();
+      if (motion && doc.classList.contains('armada')) ScrollTrigger.refresh(); // llama a doRefresh primero
+      else doRefresh(); // la página todavía se está armando: al terminar se mide todo (medirTodo)
     }, 40);
   };
+  medirTodo = () => { if (!document.fonts || document.fonts.status === 'loaded') setTimeout(() => ScrollTrigger.refresh(), 0); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
   if (!motion) {
     window.addEventListener('load', refresh);
