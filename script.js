@@ -2204,7 +2204,10 @@
      HORARIO: abierto o cerrado ahora
      --------------------------------------------------------------------- */
   const fmtH = h => `${h % 12 || 12}:00 ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  // Aviso de fechas especiales en la tarjeta Horario (el texto está en index.html, "hours-aviso"): se quita solo después de este día
+  const AVISO_HASTA = '2027-01-01';
   function status() {
+    try { $('#hours-aviso').hidden = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()) > AVISO_HASTA; } catch (e) { /* sin aviso */ }
     let d, h, m;
     try {
       const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Bogota', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
