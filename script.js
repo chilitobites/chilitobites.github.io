@@ -632,6 +632,10 @@
       const extra = card.offsetHeight - art.offsetHeight;
       const padB = Math.max(24, pin.clientHeight * .04);
       const avail = pin.clientHeight - hb - 18 - padB;
+      if (window.innerHeight <= 500 && window.innerWidth > window.innerHeight) { // celular acostado: la foto va al lado del texto
+        pin.style.setProperty('--art-h', Math.max(110, Math.min(210, avail - 24)).toFixed(0) + 'px'); pin.style.setProperty('--track-top', (hb + 12).toFixed(0) + 'px');
+        return;
+      }
       const artH = Math.max(100, Math.min(210, avail - extra));
       pin.style.setProperty('--art-h', artH.toFixed(0) + 'px');
       pin.style.setProperty('--track-top', (hb + 18 + Math.max(0, (avail - artH - extra) / 2)).toFixed(0) + 'px');
@@ -1541,7 +1545,7 @@
   function renderCarta() {
     const cats = [
       { c: 'Gomitas picantes', items: GOMITAS.map(g => ({ n: g.n, d: g.d, o: g.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]) })) },
-      { c: 'Combos', items: COMBOS.map(c => ({ n: c.n, d: c.it.join(', ') + '.', o: [['Combo', c.p]] })) },
+      { c: 'Combos', items: COMBOS.map(c => ({ n: c.n, d: c.it.join(', ') + '.', a: porSeparado(c) - c.p, o: [['Combo', c.p]] })) },
       { c: 'Dulces mexicanos', items: DULCES.map(d => ({ n: d.n, o: [['Unidad', d.p]] })) },
       { c: 'Antojos', link: '#antojos', items: Object.values(FRUTA).map(f => ({ n: f.n, d: f.d + ' Fruta: mango, piña, fresa o uva (+' + fmt(2000) + ').', o: f.o.map(o => [`${o[0]} · ${o[1]}`, o[2]]), link: '#antojos' })) },
       { c: 'Arma tu paquete', items: [{ n: 'Paquete armado', d: `Escoge el sabor, el tamaño y tus gomitas: ${PAQUETE.map(p => p.n).join(', ')}. Todas valen lo mismo, como lo armes.`, o: [0, 1, 2].map(i => [`${GOMITAS[0].o[i][1]} · desde`, Math.min(...GOMITAS.map(g => g.o[i][2]))]), link: '#paquete' }] },
@@ -1553,7 +1557,7 @@
       $('#carta-list').innerHTML = cats.filter(c => cat === 'Todas' || c.c === cat).map(c => `
         <div class="cat-block"><h3>${esc(c.c)}</h3>
           ${c.items.map(it => `<div class="item">
-            <p class="item-name">${esc(it.n)}</p>${it.d ? `<p class="item-desc">${esc(it.d)}</p>` : ''}
+            <p class="item-name">${esc(it.n)}</p>${it.d ? `<p class="item-desc">${esc(it.d)}</p>` : ''}${it.a > 0 ? `<p class="item-ahorro">Ahorras ${fmt(it.a)}</p>` : ''}
             <div class="item-opts">${it.o.map(o => `<div class="opt"><span class="opt-label">${esc(o[0])}</span><span class="opt-dots"></span>${o[1] ? `<span class="opt-price">${fmt(o[1])}</span>` : ''}${it.link ? `<a class="mini" href="${it.link}" aria-label="Armar ${esc(it.n)}">→</a>` : `<button type="button" class="mini" aria-label="Agregar ${esc(it.n)} ${esc(o[0])}" data-cn="${esc(it.n)}" data-co="${esc(o[0])}" data-cp="${o[1]}">+</button>`}</div>`).join('')}</div>
           </div>`).join('')}
         </div>`).join('');
@@ -1650,16 +1654,20 @@
     if ($('#env-text').innerHTML !== t) $('#env-text').innerHTML = t;
     // Si falta poco, se sugieren los productos más baratos que alcanzan a pasar el valor
     const sug = casa && !gratis && cart.length && falta <= 20000 ? [
-      ...DULCES.map(x => [x.n, 'Unidad', x.p]), ...ADICIONES.map(x => [x.n, x.o[0][0], x.o[0][1]]), ...GOMITAS.flatMap(g => g.o.slice(0, 2).map(o => [g.n, `${o[0]} · ${o[1]}`, o[2]]))
+      ...DULCES.map(x => [x.n, 'Unidad', x.p]), ...ADICIONES.map(x => [x.n, x.o[0][0], x.o[0][1]]), ...COMBOS.map(x => [x.n, 'Combo', x.p]), ...GOMITAS.flatMap(g => g.o.map(o => [g.n, `${o[0]} · ${o[1]}`, o[2]]))
     ].filter(x => x[2] > falta).sort((a, b) => a[2] - b[2]).slice(0, 3) : [];
-    const sh = sug.map(([n, o, p]) => `<button type="button" data-sn="${esc(n)}" data-so="${esc(o)}" data-sp="${p}">+ ${esc(n)}${o === 'Unidad' ? '' : ` ${esc(o.split(' · ').pop())}`} <b>${fmt(p)}</b></button>`).join('');
+    const sh = sug.map(([n, o, p]) => `<button type="button" data-sn="${esc(n)}" data-so="${esc(o)}" data-sp="${p}">+ ${o === 'Combo' ? 'Combo ' : ''}${esc(n)}${o === 'Unidad' || o === 'Combo' ? '' : ` ${esc(o.split(' · ').pop())}`} <b>${fmt(p)}</b></button>`).join('');
     if ($('#env-sug').innerHTML !== sh) $('#env-sug').innerHTML = sh;
     $('#env-i').style.transform = `scaleX(${gratis ? 1 : Math.min(.97, total / ENTREGA.gratis).toFixed(3)})`;
     const paga = `Pagas al recibir: ${PAGOS.replace('Bre-B', '<span class="nb">Bre-B</span>')}.`;
     const h = estadoHoy();
-    $('#ent-dir').innerHTML = casa ? `${h.open ? 'Llega en unos 30 minutos.' : `<b>Ahora estamos cerrados.</b> Déjanos tu pedido y lo llevamos desde ${h.cuando.replace('p. m.', 'p.&nbsp;m.')}.`} ${paga}` : `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`;
-    $('#note-label').innerHTML = casa ? '¿A dónde lo llevamos? <small>Y si quieres, una nota</small>' : 'Nota para tu pedido <small>(opcional)</small>';
-    $('#cart-note').placeholder = casa ? 'Tu nombre, barrio y dirección' : 'Ej.: tu nombre o a qué hora pasas';
+    const cerrado = '<b>Ahora estamos cerrados.</b>', desde = `desde ${h.cuando.replace('p. m.', 'p.&nbsp;m.')}`; // "cuando" ya termina en punto: 2:00 p. m.
+    $('#ent-dir').innerHTML = casa
+      ? `${h.open ? 'Llega en unos 30 minutos.' : `${cerrado} Déjanos tu pedido y lo llevamos ${desde}`} ${paga}`
+      : h.open ? `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`
+        : `${cerrado} Déjanos tu pedido y recógelo en <b>${ENTREGA.dir}</b> ${desde} ${paga}`;
+    $('#note-label').innerHTML = casa ? '¿A dónde lo llevamos? <small>¿Otro día u hora? Escríbelo aquí</small>' : 'Nota para tu pedido <small>(opcional)</small>';
+    $('#cart-note').placeholder = casa ? 'Tu nombre, barrio y dirección' : 'Ej.: tu nombre, qué día y a qué hora pasas';
     $('#cart-ship').innerHTML = !casa ? 'Lo recoges en Pandiaco. Pagas al recibir.' : gratis ? '<b>Domicilio gratis.</b> Pagas al recibir.' : `+ domicilio, de <b>${rango()}</b>. Pagas al recibir.`;
   }
 
