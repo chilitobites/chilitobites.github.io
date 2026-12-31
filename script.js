@@ -1665,7 +1665,7 @@
     $('#ent-dir').innerHTML = casa
       ? `${h.open ? 'Llega en unos 30 minutos.' : `${cerrado} Déjanos tu pedido y lo llevamos ${desde}`} ${paga}`
       : h.open ? `Te esperamos en <b>${ENTREGA.dir}</b>, de 2:00&nbsp;p.&nbsp;m. a 7:00&nbsp;p.&nbsp;m. ${paga}`
-        : `${cerrado} Déjanos tu pedido y recógelo en <b>${ENTREGA.dir}</b> ${desde} ${paga}`;
+        : `${cerrado} Déjanos tu pedido y recógelo en <b>${ENTREGA.dir}</b>, ${desde} ${paga}`;
     $('#note-label').innerHTML = casa ? '¿A dónde lo llevamos? <small>¿Otro día u hora? Escríbelo aquí</small>' : 'Nota para tu pedido <small>(opcional)</small>';
     $('#cart-note').placeholder = casa ? 'Tu nombre, barrio y dirección' : 'Ej.: tu nombre, qué día y a qué hora pasas';
     $('#cart-ship').innerHTML = !casa ? 'Lo recoges en Pandiaco. Pagas al recibir.' : gratis ? '<b>Domicilio gratis.</b> Pagas al recibir.' : `+ domicilio, de <b>${rango()}</b>. Pagas al recibir.`;
@@ -2041,7 +2041,7 @@
 
   const WA_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>';
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  let shareFile = null, shareURL = null, shareFrom = null, shareMode = 'story', sharePng = null, waCaption = '', canShareNow = false, waHello = '', sendMode = 'clip';
+  let shareFile = null, shareURL = null, shareFrom = null, shareMode = 'story', sharePng = null, waCaption = '', canShareNow = false, waHello = '', waChat = '', sendMode = 'clip';
   const ENVIO = 'chilito-envio';
   const cartSig = () => JSON.stringify(cart.map(x => [x.k, x.q]));
   function envio(code) {
@@ -2062,7 +2062,7 @@
     wab.innerHTML = '<i class="step-n" aria-hidden="true">2</i><span>Enviar la foto del pedido</span>';
     tip.innerHTML = chatDone
       ? 'Toca el <b>paso 2</b>, elige <b>WhatsApp</b> y luego <b>Chilito Bites</b>: te aparece de primero en tus chats recientes.'
-      : '<b>Paso 1:</b> se abre el chat de Chilito Bites con un saludo listo; envíalo y vuelve aquí. <b>Paso 2:</b> manda la foto. ¿Ya les habías escrito? Toca directo el paso 2.';
+      : '<b>Paso 1:</b> se abre el chat de Chilito Bites con tu pedido escrito; envíalo y vuelve aquí. <b>Paso 2:</b> manda la foto. ¿Ya les habías escrito? Toca directo el paso 2.';
   }
   const canClip = () => !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) && (typeof ClipboardItem.supports !== 'function' || ClipboardItem.supports('image/png'));
 
@@ -2111,9 +2111,10 @@
     const lista = cart.length > FOTO_MAX ? `\n\nTodo mi pedido:\n${pedidoLineas().join('\n')}\n` : '';
     const nota = note ? `\n${entrega === 'domicilio' ? 'Dirección y nota' : 'Nota'}: ${note}` : '';
     waCaption = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${code}. Total: ${tot}.${lista}\nEntrega: ${entregaTexto()}.${nota}`;
-    waHello = lista
-      ? `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}).${lista}\nEntrega: ${entregaTexto()}.${nota}\nYa les envío la foto 👇`
-      : `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${code} (total ${tot}). ${entregaTexto()}.${nota}${nota ? '\n' : ' '}Ya les envío la foto con todo 👇`;
+    // El chat siempre lleva la lista: si al cliente se le olvida la foto, igual llega qué pidió
+    const pedido = `${code}:\n\n${pedidoLineas().join('\n')}\n\nTotal: ${tot}\nEntrega: ${entregaTexto()}${nota}`;
+    waHello = `¡Hola, Chilito Bites! 🌶️ Quiero hacer el pedido ${pedido}\n\nYa les envío la foto 👇`;
+    waChat = `¡Hola, Chilito Bites! 🌶️ Te mando la foto de mi pedido ${pedido}`;
     // Celular: dos pasos con "compartir". Computador: copiar la foto y abrir el chat (o descargarla)
     const coarse = matchMedia('(pointer: coarse)').matches;
     sendMode = canShareNow && coarse ? 'steps' : canClip() ? 'clip' : canShareNow ? 'share' : 'download';
@@ -2155,7 +2156,7 @@
       } catch (e) { copying = false; }
     }
     if (!copying) { downloadShare(); toast('Foto descargada · adjúntala en el chat'); }
-    window.open(waLink(waCaption), '_blank', 'noopener');
+    window.open(waLink(waChat), '_blank', 'noopener');
   }
   function closeShare() {
     const done = () => { $('#share').hidden = true; if (shareFrom && document.contains(shareFrom)) shareFrom.focus({ preventScroll: true }); };
